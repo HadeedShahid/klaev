@@ -366,6 +366,26 @@ test.describe("admin", () => {
     await expect(header.getByText("Confirmed", { exact: true })).toBeVisible();
     await expect(page.getByText("PKR 17,400").first()).toBeVisible();
 
+    // They'd pay the rest by transfer: the delivery fee goes, and the advance stays as paid.
+    await step(page, /^Change to bank transfer/);
+    const toTransfer = page.getByRole("dialog", { name: `Change #${number} to bank transfer?` });
+    await expect(toTransfer.getByText("PKR 17,400 → PKR 16,500")).toBeVisible();
+    await expect(toTransfer.getByText("Still due by transfer")).toBeVisible();
+    await expect(toTransfer.getByText("PKR 14,500")).toBeVisible();
+    await toTransfer.getByRole("button", { name: "Change to bank transfer" }).click();
+    await expect(toTransfer).toBeHidden();
+    await expect(page.getByText(/· Bank transfer$/)).toBeVisible();
+    await expect(page.getByText("PKR 16,500").first()).toBeVisible();
+    // Then cash on delivery after all: back as it was, the advance already in.
+    await step(page, /^Change to cash on delivery/);
+    const toCod = page.getByRole("dialog", { name: `Change #${number} to cash on delivery?` });
+    await expect(toCod.getByText("PKR 16,500 → PKR 17,400")).toBeVisible();
+    await expect(toCod.getByText("PKR 15,400")).toBeVisible();
+    await toCod.getByRole("button", { name: "Change to cash on delivery" }).click();
+    await expect(toCod).toBeHidden();
+    await expect(page.getByText(/· Cash on delivery$/)).toBeVisible();
+    await expect(page.getByText("PKR 17,400").first()).toBeVisible();
+
     // They'd rather have L.
     await page.getByRole("button", { name: "Edit items" }).click();
     const items = page.getByRole("dialog", { name: `Items in #${number}` });

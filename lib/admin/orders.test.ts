@@ -7,10 +7,11 @@ import { catalogSeedStatements } from "@/scripts/lib/catalog-seed";
 
 import type { CheckoutValues } from "../checkout";
 import { createTestDb } from "../db/test-db";
-import { orders, variants } from "../db/schema";
+import { discounts, orders, variants } from "../db/schema";
 import { placeOrder } from "../orders";
 import {
   cancelOrder,
+  changePayment,
   confirmOrder,
   countOrders,
   deletePayment,
@@ -25,6 +26,7 @@ import {
   orderCounts,
   orderProfit,
   paymentState,
+  paymentSwitch,
   recordAdvance,
   recordPayment,
   recordPayout,
@@ -388,5 +390,104 @@ describe("editing an order at any step", () => {
     expect(order).toMatchObject({ paid: 2000, codTax: 0, paidOutAt: null });
     expect(paymentState(order)).toBe("with_courier");
     expect(await deletePayment(store.db, 999999)).toMatchObject({ ok: false });
+  });
+});
+
+describe("changing how an order is paid", () => {
+  const read = async (number: number) => (await getAdminOrder(store.db, number))!;
+  const money = (order: Awaited<ReturnType<typeof read>>) => ({
+    paymentMethod: order.paymentMethod,
+    status: order.status,
+    deliveryFee: order.deliveryFee,
+    total: order.total,
+    advance: order.advance,
+    paid: order.paid,
+  });
+
+  test("a waiting bank transfer becomes cash on delivery: the delivery fee and advance come in, as checkout would have", async () => {
+    const number = await place(bilal);
+    expect(money(await read(number))).toEqual({ paymentMethod: "bank_transfer", status: "pending", deliveryFee: 0, total: 17999, advance: 0, paid: 0 });
+    expect(await changePayment(store.db, number, "cod")).toEqual({ ok: true });
+    const order = await read(number);
+    expect(money(order)).toEqual({ paymentMethod: "cod", status: "pending", deliveryFee: 900, total: 18899, advance: 2000, paid: 0 });
+    // The courier's tax is now worked out on the cash to collect.
+    expect(orderProfit(order)).toMatchObject({ revenue: 18899, tax: Math.round((16899 * 4) / 100) });
+    // Confirming takes the advance, not the whole amount.
+    await confirmOrder(store.db, number);
+    const confirmed = await read(number);
+    expect(confirmed.paid).toBe(2000);
+    expect(paymentState(confirmed)).toBe("advance");
+  });
+
+  test("a waiting cash on delivery order becomes a bank transfer: free delivery, no advance, and confirming takes the whole amount", async () => {
+    const number = await place(ayesha);
+    expect(await changePayment(store.db, number, "bank_transfer")).toEqual({ ok: true });
+    const order = await read(number);
+    expect(money(order)).toEqual({ paymentMethod: "bank_transfer", status: "pending", deliveryFee: 0, total: 17999, advance: 0, paid: 0 });
+    expect(orderProfit(order)).toMatchObject({ revenue: 17999, tax: 0 });
+    await confirmOrder(store.db, number);
+    expect(paymentState(await read(number))).toBe("paid");
+  });
+
+  test("once money is in, it stays: paid in full by transfer leaves only the delivery fee to collect, and an advance leaves the rest due", async () => {
+    const transfer = await place(bilal);
+    await confirmOrder(store.db, transfer);
+    expect(await changePayment(store.db, transfer, "cod")).toEqual({ ok: true });
+    const cod = await read(transfer);
+    expect(money(cod)).toEqual({ paymentMethod: "cod", status: "confirmed", deliveryFee: 900, total: 18899, advance: 17999, paid: 17999 });
+    expect(paymentState(cod)).toBe("advance");
+    expect(orderProfit(cod)).toMatchObject({ revenue: 18899, tax: 36 });
+
+    const advance = await place(ayesha, DARK_BROWN_M);
+    await confirmOrder(store.db, advance);
+    expect(await changePayment(store.db, advance, "bank_transfer")).toEqual({ ok: true });
+    const transferNow = await read(advance);
+    expect(money(transferNow)).toEqual({ paymentMethod: "bank_transfer", status: "confirmed", deliveryFee: 0, total: 17999, advance: 0, paid: 2000 });
+    expect(paymentState(transferNow)).toBe("part");
+  });
+
+  test("it can't make them overpaid, change a parcel already with the courier, or change to what it already is", async () => {
+    const number = await place(ayesha);
+    await recordPayment(store.db, number, { method: "bank_transfer", amount: 18899, reference: "", receivedAt: new Date() });
+    expect(await changePayment(store.db, number, "bank_transfer")).toMatchObject({ ok: false, message: expect.stringContaining("more than") });
+    expect(money(await read(number))).toMatchObject({ paymentMethod: "cod", total: 18899 });
+
+    expect(await changePayment(store.db, number, "cod")).toMatchObject({ ok: false, message: expect.stringContaining("already") });
+    expect(await changePayment(store.db, number, "cash")).toMatchObject({ ok: false });
+
+    const shipped = await place(bilal, DARK_BROWN_M);
+    await confirmOrder(store.db, shipped);
+    await markShipped(store.db, shipped, { trackingNumber: "PX-9", courierFee: 310 });
+    expect(await changePayment(store.db, shipped, "cod")).toMatchObject({ ok: false, message: expect.stringContaining("shipped") });
+    expect((await read(shipped)).paymentMethod).toBe("bank_transfer");
+  });
+
+  test("a size exchange keeps the delivery charge agreed for it, so its payment doesn't change here", async () => {
+    const number = await place(bilal);
+    await store.db.update(orders).set({ source: "exchange", subtotal: 0, deliveryFee: 310, total: 310 }).where(eq(orders.number, number));
+    expect(paymentSwitch({ status: "pending", paymentMethod: "bank_transfer", source: "exchange" })).toBeNull();
+    expect(await changePayment(store.db, number, "cod")).toMatchObject({ ok: false, message: expect.stringContaining("exchange") });
+    expect(money(await read(number))).toMatchObject({ paymentMethod: "bank_transfer", deliveryFee: 310, total: 310 });
+  });
+
+  test("discounts carry over: free delivery stays free, and money off stays off", async () => {
+    await store.db.insert(discounts).values([
+      { code: "FREESHIP", kind: "free_delivery" },
+      { code: "TENOFF", kind: "percent", value: 10 },
+    ]);
+    const free = await placeOrder(store.db, { customer: ayesha, lines: [{ variantId: DARK_BROWN_S, quantity: 1 }], discountCode: "FREESHIP" });
+    if (!free.ok) throw new Error("not placed");
+    expect(money(await read(free.number))).toMatchObject({ deliveryFee: 0, total: 17999, advance: 2000 });
+    await changePayment(store.db, free.number, "bank_transfer");
+    await changePayment(store.db, free.number, "cod");
+    expect(money(await read(free.number))).toMatchObject({ paymentMethod: "cod", deliveryFee: 0, total: 17999, advance: 2000 });
+
+    const off = await placeOrder(store.db, { customer: bilal, lines: [{ variantId: DARK_BROWN_M, quantity: 1 }], discountCode: "TENOFF" });
+    if (!off.ok) throw new Error("not placed");
+    const before = await read(off.number);
+    await changePayment(store.db, off.number, "cod");
+    const after = await read(off.number);
+    expect(after.discountTotal).toBe(before.discountTotal);
+    expect(after.total).toBe(before.subtotal - before.discountTotal + 900);
   });
 });

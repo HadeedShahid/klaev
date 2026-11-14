@@ -4,8 +4,10 @@ import { and, asc, desc, eq, gte, inArray, isNull, like, lt, or, sql, type SQL }
 import type { BatchItem } from "drizzle-orm/batch";
 
 import type { Db } from "../db";
-import { COURIER_STATUSES, orders, payments, stockChanges, variants, type ORDER_STATUSES } from "../db/schema";
+import { COURIER_STATUSES, discounts, orders, payments, stockChanges, variants, type ORDER_STATUSES, type PAYMENT_METHODS } from "../db/schema";
+import { formatPKR } from "../money";
 import { normalizePhone } from "../phone";
+import { getCodTerms } from "../settings";
 
 import type { MethodFilter, PaidFilter } from "./order-filters";
 
@@ -437,6 +439,90 @@ export async function setAdvance(db: Db, number: number, advance: number): Promi
       : [db.delete(payments).where(and(eq(payments.id, recorded.id), stillOpen))];
   const results = await db.batch([update, ...payment]);
   return (results[0] as { id: number }[]).length > 0 ? ok : fail(`Order #${number} changed meanwhile. Try again.`);
+}
+
+// How an order is paid can change until it ships, as the customer asks: cash on delivery or bank
+// transfer. The order becomes what checkout would have made it. Cash on delivery adds the delivery
+// fee from Settings (none with a free-delivery code) and asks for the advance, or for what's already
+// in if that's more, so a transfer paid in full leaves only the fee to collect. A bank transfer
+// delivers free with no advance; what's paid stays, and the rest is still due. Payments, the status,
+// the jackets and any discount stay as they are. Once it ships, the courier carries the COD amount.
+const PAYMENT_CHANGEABLE = ["pending", "confirmed", "packed"] as const;
+type OrderPayment = (typeof PAYMENT_METHODS)[number];
+const SWITCHABLE: readonly OrderPayment[] = ["cod", "bank_transfer"];
+const METHOD_NAMES: Record<OrderPayment, string> = { cod: "cash on delivery", bank_transfer: "a bank transfer", in_person: "paid in person" };
+
+// What an order comes to paid the other way, as checkout would have made it. `terms` are the cash on
+// delivery terms it would get (codTermsFor).
+export function switchedPayment(
+  order: { subtotal: number; discountTotal: number; paid: number },
+  to: OrderPayment,
+  terms: { deliveryFee: number; advance: number },
+) {
+  const deliveryFee = to === "cod" ? terms.deliveryFee : 0;
+  const total = order.subtotal - Math.min(order.discountTotal, order.subtotal) + deliveryFee;
+  return { deliveryFee, total, advance: to === "cod" ? Math.min(total, Math.max(order.paid, terms.advance)) : 0 };
+}
+
+// The cash on delivery terms an order gets: the fee and advance from Settings, no fee with a
+// free-delivery code.
+export async function codTermsFor(db: Db, discountCode: string | null) {
+  const terms = await getCodTerms(db);
+  const [code] = discountCode ? await db.select({ kind: discounts.kind }).from(discounts).where(eq(discounts.code, discountCode)) : [];
+  return { deliveryFee: code?.kind === "free_delivery" ? 0 : terms.codDeliveryFee, advance: terms.codAdvance };
+}
+
+// The other way an order could be paid, while it still can change; null once it can't, and for a
+// size exchange, whose total is the delivery charge agreed when it was made.
+export function paymentSwitch(order: { status: string; paymentMethod: string; source: string }): OrderPayment | null {
+  if (order.source === "exchange" || !PAYMENT_CHANGEABLE.some((status) => status === order.status)) return null;
+  return order.paymentMethod === "cod" ? "bank_transfer" : order.paymentMethod === "bank_transfer" ? "cod" : null;
+}
+
+export async function changePayment(db: Db, number: number, method: string): Promise<Result> {
+  const to = SWITCHABLE.find((candidate) => candidate === method);
+  if (!to) return fail("Choose cash on delivery or a bank transfer.");
+  const [order] = await db
+    .select({
+      id: orders.id,
+      status: orders.status,
+      paymentMethod: orders.paymentMethod,
+      subtotal: orders.subtotal,
+      discountTotal: orders.discountTotal,
+      discountCode: orders.discountCode,
+      source: orders.source,
+      paid: paidSum,
+    })
+    .from(orders)
+    .where(eq(orders.number, number));
+  if (!order) return notFound(number);
+  if (order.source === "exchange") return fail(`#${number} is a size exchange: its delivery charge was agreed when it was made, so its payment stays.`);
+  if (order.paymentMethod === to) return fail(`#${number} is already ${METHOD_NAMES[to]}.`);
+  if (!SWITCHABLE.includes(order.paymentMethod)) return fail(`#${number} was paid in person, so there's nothing to change.`);
+  if (order.status === "shipped" || order.status === "delivered" || order.status === "refused") {
+    return fail(`#${number} has shipped, so how it's paid can't change: the courier has its amount.`);
+  }
+  if (!PAYMENT_CHANGEABLE.some((status) => status === order.status)) return stale(number, order.status);
+
+  const terms = to === "cod" ? await codTermsFor(db, order.discountCode) : { deliveryFee: 0, advance: 0 };
+  const { deliveryFee, total, advance } = switchedPayment(order, to, terms);
+  if (order.paid > total) {
+    return fail(`They've paid ${formatPKR(order.paid)}, more than the ${formatPKR(total)} it comes to as ${METHOD_NAMES[to]}. Correct the payment under Payments first.`);
+  }
+  // Only while it's still as read: the same method, not shipped, and no money in meanwhile.
+  const [changed] = await db
+    .update(orders)
+    .set({ paymentMethod: to, deliveryFee, total, advance })
+    .where(
+      and(
+        eq(orders.id, order.id),
+        eq(orders.paymentMethod, order.paymentMethod),
+        inArray(orders.status, [...PAYMENT_CHANGEABLE]),
+        sql`${paidSum} = ${order.paid}`,
+      ),
+    )
+    .returning({ id: orders.id });
+  return changed ? ok : fail(`Order #${number} changed meanwhile. Try again.`);
 }
 
 // Past confirmation and before the payout, where an advance can be found missing.

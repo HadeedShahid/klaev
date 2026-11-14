@@ -8,6 +8,7 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 import {
   cancelOrder,
+  changePayment,
   confirmOrder,
   deletePayment,
   editContact,
@@ -71,6 +72,7 @@ const DONE: Record<string, string> = {
   refuse: "Marked refused. The units are back in stock.",
   cancel: "Cancelled. The units are back in stock.",
   advance: "Advance saved.",
+  payment_method: "Payment changed. Their order page shows it now; let them know on WhatsApp.",
   advance_received: "Advance recorded.",
   payment: "Payment recorded.",
   payout: "Payout recorded.",
@@ -102,6 +104,7 @@ export async function updateOrder(_: ActionState, form: FormData): Promise<Actio
     refuse: () => markRefused(db, number),
     cancel: () => cancelOrder(db, number),
     advance: () => setAdvance(db, number, rupees(form.get("advance"))),
+    payment_method: () => changePayment(db, number, String(form.get("method") ?? "")),
     advance_received: () =>
       recordAdvance(db, number, rupees(form.get("amount")), new Date(`${form.get("receivedAt")}T12:00:00+05:00`)),
     payment: () =>

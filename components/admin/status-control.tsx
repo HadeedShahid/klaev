@@ -21,7 +21,7 @@ import { formatPKR } from "@/lib/money";
 import { adminField } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
-type DialogKind = "ship" | "payout" | "advance" | "received" | "cancel" | "refuse";
+type DialogKind = "ship" | "payout" | "advance" | "received" | "cancel" | "refuse" | "method";
 type Step = { label: string; intent?: string; dialog?: DialogKind; value?: string };
 
 // Where the parcel is, as the courier's tracking shows it. Booked is set on shipping.
@@ -45,7 +45,12 @@ export type StatusControlProps = {
   collected: number;
   courierCharge: number;
   codTaxPercent: number;
+  // How it could be paid instead, worked out on the server as the change will make it (paymentSwitch,
+  // switchedPayment); null once it ships.
+  switchTo: { method: "cod" | "bank_transfer"; fromTotal: number; total: number; deliveryFee: number; advance: number; paid: number } | null;
 };
+
+const METHOD_NAMES = { cod: "cash on delivery", bank_transfer: "bank transfer" } as const;
 
 // Every step for this order's state: the next one first, then the rest, then the ways out. The
 // COD advance can change at every step until the courier pays out. An order past confirmation
@@ -56,9 +61,11 @@ function steps(props: StatusControlProps): { next: Step[]; other: Step[]; exits:
   return missing ? { ...listed, next: [{ label: `Record the advance, ${formatPKR(props.owedToConfirm)}`, dialog: "received" }, ...listed.next] } : listed;
 }
 
-function stepsFor({ status, cod, paidOut, owedToConfirm, collected }: StatusControlProps): { next: Step[]; other: Step[]; exits: Step[] } {
+function stepsFor({ status, cod, paidOut, owedToConfirm, collected, switchTo }: StatusControlProps): { next: Step[]; other: Step[]; exits: Step[] } {
   const cancel: Step = { label: "Cancel order", dialog: "cancel" };
-  const advance: Step[] = cod && !paidOut ? [{ label: "Change the advance", dialog: "advance" }] : [];
+  // Until it ships, how it's paid can change too.
+  const method: Step[] = switchTo ? [{ label: `Change to ${METHOD_NAMES[switchTo.method]}`, dialog: "method" }] : [];
+  const advance: Step[] = [...(cod && !paidOut ? [{ label: "Change the advance", dialog: "advance" as const }] : []), ...method];
   switch (status) {
     case "pending":
       return {
@@ -86,7 +93,7 @@ function stepsFor({ status, cod, paidOut, owedToConfirm, collected }: StatusCont
 // The one control that moves an order on. Steps that need nothing more happen on the spot; the
 // rest open a dialog. What happened, or what's wrong, is said beside it.
 export function StatusControl(props: StatusControlProps) {
-  const { number, name, status, courierStatus, cod, advance, owedToConfirm, collected, courierCharge, codTaxPercent } = props;
+  const { number, name, status, courierStatus, cod, advance, owedToConfirm, collected, courierCharge, codTaxPercent, switchTo } = props;
   const [state, action, pending] = useActionState<ActionState, FormData>(updateOrder, null);
   const [dialog, setDialog] = useState<DialogKind | null>(null);
   const [seen, setSeen] = useState(state);
@@ -317,6 +324,47 @@ export function StatusControl(props: StatusControlProps) {
         </DialogContent>
       </Dialog>
 
+      {switchTo ? (
+        <Dialog open={dialog === "method"} onOpenChange={(open) => !open && setDialog(null)}>
+          <DialogContent>
+            <form action={action} className="flex flex-col gap-4">
+              {hidden("payment_method")}
+              <input type="hidden" name="method" value={switchTo.method} />
+              <DialogHeader>
+                <DialogTitle>
+                  Change #{number} to {METHOD_NAMES[switchTo.method]}?
+                </DialogTitle>
+                <DialogDescription>
+                  {switchTo.method === "cod"
+                    ? "It becomes what checkout makes a cash on delivery order: the delivery fee, and an advance to confirm."
+                    : "It becomes what checkout makes a bank transfer order: free delivery, the whole amount by transfer."}{" "}
+                  Payments already recorded stay.
+                </DialogDescription>
+              </DialogHeader>
+              <dl className="divide-y divide-hairline text-sm tabular-nums">
+                <Figure term="Total" value={switchTo.fromTotal === switchTo.total ? formatPKR(switchTo.total) : `${formatPKR(switchTo.fromTotal)} → ${formatPKR(switchTo.total)}`} />
+                <Figure term="Delivery" value={switchTo.deliveryFee > 0 ? formatPKR(switchTo.deliveryFee) : "Free"} />
+                {switchTo.paid > 0 ? <Figure term="Paid so far" value={formatPKR(switchTo.paid)} /> : null}
+                {switchTo.method === "cod" ? (
+                  <>
+                    {switchTo.advance > switchTo.paid ? <Figure term="Advance to confirm" value={formatPKR(switchTo.advance)} /> : null}
+                    <Figure term="Collected at the door" value={formatPKR(switchTo.total - switchTo.advance)} />
+                  </>
+                ) : (
+                  <Figure term={switchTo.paid > 0 ? "Still due by transfer" : "To confirm"} value={formatPKR(switchTo.total - switchTo.paid)} />
+                )}
+              </dl>
+              <p className="text-xs text-muted-foreground">
+                Their order page shows it straight away, but they aren&apos;t emailed: let them know on WhatsApp.
+                {status === "packed" ? " Print the box label again; the one on the box has the old amount." : ""}
+              </p>
+              {error}
+              {footer(`Change to ${METHOD_NAMES[switchTo.method]}`, `Keep ${METHOD_NAMES[switchTo.method === "cod" ? "bank_transfer" : "cod"]}`)}
+            </form>
+          </DialogContent>
+        </Dialog>
+      ) : null}
+
       <Dialog open={dialog === "cancel" || dialog === "refuse"} onOpenChange={(open) => !open && setDialog(null)}>
         <DialogContent>
           <form action={action} className="flex flex-col gap-4">
@@ -334,6 +382,16 @@ export function StatusControl(props: StatusControlProps) {
           </form>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+// One line of the payment change's figures: what it is, and the amount at the right.
+function Figure({ term, value }: { term: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-2">
+      <dt className="text-muted-foreground">{term}</dt>
+      <dd className="font-medium">{value}</dd>
     </div>
   );
 }

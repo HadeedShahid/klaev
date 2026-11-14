@@ -30,7 +30,7 @@ import { customerHistory } from "@/lib/admin/customers";
 import { exchangeLinks, ITEMS_EDITABLE, listSellable } from "@/lib/admin/order-changes";
 import { customerMessage, dateTime, localPhone, parcelText, todayInKarachi, whatsappTo } from "@/lib/admin/format";
 import { PAYMENT_LABELS, RECEIPT_LABELS, STATUS_LABELS } from "@/lib/admin/labels";
-import { getAdminOrder, orderProfit, paymentState, type AdminOrder } from "@/lib/admin/orders";
+import { codTermsFor, getAdminOrder, orderProfit, paymentState, paymentSwitch, switchedPayment, type AdminOrder } from "@/lib/admin/orders";
 import { returnAction } from "@/app/actions/admin-orders";
 import { getDb } from "@/lib/db";
 import type { ReceiptKind } from "@/lib/db/schema";
@@ -85,14 +85,21 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[nu
   if (!order) notFound();
   const editable = ITEMS_EDITABLE.some((status) => status === order.status);
   const exchangeable = order.status === "delivered" && order.lines.some((line) => line.variantId !== null && line.productId !== null);
-  const [history, links, catalog, terms, reviewable, request] = await Promise.all([
+  const switchMethod = paymentSwitch(order);
+  const [history, links, catalog, terms, reviewable, request, switchTerms] = await Promise.all([
     customerHistory(db, order),
     exchangeLinks(db, order),
     editable || exchangeable ? listSellable(db) : Promise.resolve([]),
     getCodTerms(db),
     reviewableOrderByNumber(db, order.number),
     headers(),
+    switchMethod === "cod" ? codTermsFor(db, order.discountCode) : Promise.resolve({ deliveryFee: 0, advance: 0 }),
   ]);
+  // How it could be paid instead, and what it would then come to, exactly as changePayment makes it.
+  const switchTo =
+    switchMethod === "cod" || switchMethod === "bank_transfer"
+      ? { method: switchMethod, fromTotal: order.total, paid: order.paid, ...switchedPayment(order, switchMethod, switchTerms) }
+      : null;
   // Delivered with nothing reviewed: the WhatsApp message asks for a review, and one sent there can be typed in.
   const askForReview = reviewable !== null && awaitsReview(reviewable);
   const reviewLink = askForReview && order.token ? `${siteOrigin(request.get("host"))}/orders/${order.token}/review` : undefined;
@@ -150,6 +157,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[nu
           collected={collected}
           courierCharge={order.courierFee ?? (cod ? courier.codCharge : courier.prepaidCharge)}
           codTaxPercent={courier.codTaxPercent}
+          switchTo={switchTo}
         />
       </PageHeader>
 

@@ -525,6 +525,74 @@ export async function changePayment(db: Db, number: number, method: string): Pro
   return changed ? ok : fail(`Order #${number} changed meanwhile. Try again.`);
 }
 
+// Collected at the office instead of sent: an online order, or one marked shipped by mistake, is
+// handed over in person. It's delivered there and then, with no courier, so no charge, no tracking
+// and no "shipped" email. Whatever is still owed is paid there (`paidBy`, recorded as "Paid at
+// pickup"). Cash on delivery becomes in person, since no courier collects or keeps any tax, and
+// its delivery fee can come off (`waiveDeliveryFee`), since nothing was delivered.
+const PICKUP_FROM = ["pending", "confirmed", "packed", "shipped"] as const;
+export const canPickUp = (status: string) => PICKUP_FROM.some((from) => from === status);
+
+export async function markPickedUp(
+  db: Db,
+  number: number,
+  input: { paidBy?: string; waiveDeliveryFee?: boolean },
+): Promise<Result> {
+  const [order] = await db
+    .select({
+      id: orders.id,
+      status: orders.status,
+      paymentMethod: orders.paymentMethod,
+      deliveryFee: orders.deliveryFee,
+      total: orders.total,
+      paid: paidSum,
+    })
+    .from(orders)
+    .where(eq(orders.number, number));
+  if (!order) return notFound(number);
+  if (!PICKUP_FROM.some((status) => status === order.status)) return stale(number, order.status);
+  const cod = order.paymentMethod === "cod";
+  const deliveryFee = cod && input.waiveDeliveryFee ? 0 : order.deliveryFee;
+  const total = order.total - (order.deliveryFee - deliveryFee);
+  const owed = total - order.paid;
+  if (owed < 0) {
+    return fail(`They've paid ${formatPKR(order.paid)}, more than the ${formatPKR(total)} it comes to without the delivery fee. Keep the fee, or correct the payment first.`);
+  }
+  const paidBy = (["cash", "bank_transfer"] as const).find((method) => method === input.paidBy);
+  if (owed > 0 && !paidBy) return fail(`Choose how they paid the ${formatPKR(owed)} still owed.`);
+
+  const now = new Date();
+  // Both only while it's still as read: not handed over meanwhile, and no money in since.
+  const unchanged = sql`${statusIn(order.id, PICKUP_FROM)} AND (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE order_id = ${order.id}) = ${order.paid}`;
+  const statements: BatchItem<"sqlite">[] = [];
+  if (owed > 0 && paidBy) {
+    statements.push(db.insert(payments).select(sql`SELECT NULL, ${order.id}, ${paidBy}, ${owed}, NULL, ${"Paid at pickup"}, ${seconds(now)}, unixepoch() WHERE ${unchanged}`));
+  }
+  statements.push(
+    db
+      .update(orders)
+      .set({
+        status: "delivered",
+        confirmedAt: sql`COALESCE(${orders.confirmedAt}, ${seconds(now)})`,
+        deliveredAt: now,
+        shippedAt: null,
+        trackingNumber: null,
+        courierStatus: null,
+        courierStatusAt: null,
+        courierFee: 0,
+        deliveryFee,
+        total,
+        ...(cod ? { paymentMethod: "in_person" as const, advance: 0 } : {}),
+      })
+      .where(and(eq(orders.id, order.id), inArray(orders.status, [...PICKUP_FROM]), sql`${paidSum} = ${order.paid + Math.max(owed, 0)}`))
+      .returning({ id: orders.id }),
+  );
+  const [first, ...rest] = statements;
+  const results = await db.batch([first, ...rest]);
+  const moved = results.at(-1) as { id: number }[];
+  return moved.length > 0 ? ok : fail(`Order #${number} changed meanwhile. Try again.`);
+}
+
 // Past confirmation and before the payout, where an advance can be found missing.
 const ADVANCE_RECORDABLE = ["confirmed", "packed", "shipped", "delivered"] as const;
 

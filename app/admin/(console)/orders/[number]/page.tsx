@@ -30,9 +30,10 @@ import { customerHistory } from "@/lib/admin/customers";
 import { exchangeLinks, ITEMS_EDITABLE, listSellable } from "@/lib/admin/order-changes";
 import { customerMessage, dateTime, localPhone, parcelText, todayInKarachi, whatsappTo } from "@/lib/admin/format";
 import { PAYMENT_LABELS, RECEIPT_LABELS, STATUS_LABELS } from "@/lib/admin/labels";
-import { codTermsFor, getAdminOrder, orderProfit, paymentState, paymentSwitch, switchedPayment, type AdminOrder } from "@/lib/admin/orders";
+import { canPickUp, codTermsFor, getAdminOrder, orderProfit, paymentState, paymentSwitch, switchedPayment, type AdminOrder } from "@/lib/admin/orders";
 import { returnAction } from "@/app/actions/admin-orders";
 import { getDb } from "@/lib/db";
+import { pickedUp } from "@/lib/order-status";
 import type { ReceiptKind } from "@/lib/db/schema";
 import { siteOrigin } from "@/lib/email";
 import { formatPKR } from "@/lib/money";
@@ -68,7 +69,7 @@ function timeline(order: AdminOrder) {
     [order.confirmedAt, "Confirmed"],
     [order.packedAt, "Packed"],
     [order.shippedAt, order.trackingNumber ? `Shipped, tracking ${order.trackingNumber}` : "Shipped"],
-    [order.deliveredAt, "Delivered"],
+    [order.deliveredAt, pickedUp(order) ? "Picked up in person" : "Delivered"],
     [order.paidOutAt, order.codTax > 0 ? `Courier paid out, ${formatPKR(order.codTax)} kept as tax` : "Courier paid out"],
     [order.refusedAt, "Refused at the door"],
     [order.returnedAt, "Old jacket back in stock"],
@@ -158,6 +159,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[nu
           courierCharge={order.courierFee ?? (cod ? courier.codCharge : courier.prepaidCharge)}
           codTaxPercent={courier.codTaxPercent}
           switchTo={switchTo}
+          pickup={canPickUp(order.status) ? { total: order.total, deliveryFee: cod ? order.deliveryFee : 0, paid: order.paid } : null}
         />
       </PageHeader>
 

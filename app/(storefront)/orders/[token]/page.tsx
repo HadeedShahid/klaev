@@ -12,7 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { formatPKR } from "@/lib/money";
 import { getOrderByToken } from "@/lib/orders";
-import { statusLine } from "@/lib/order-status";
+import { pickedUp, statusLine } from "@/lib/order-status";
 import { awaitsReview, reviewableOrder } from "@/lib/reviews";
 import { formatPhone } from "@/lib/phone";
 import { getBankAccount, type BankAccount } from "@/lib/settings";
@@ -142,7 +142,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[token]">
 
       <section aria-labelledby="delivering-to" className="flex flex-col gap-2">
         <h2 id="delivering-to" className="text-xl font-semibold tracking-tight">
-          Delivering to
+          {pickedUp(order) ? "Your details" : "Delivering to"}
         </h2>
         <address className="text-[0.9375rem] leading-relaxed not-italic">
           {order.name}

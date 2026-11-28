@@ -21,7 +21,7 @@ import { formatPKR } from "@/lib/money";
 import { adminField } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
-type DialogKind = "ship" | "payout" | "advance" | "received" | "cancel" | "refuse" | "method";
+type DialogKind = "ship" | "payout" | "advance" | "received" | "cancel" | "refuse" | "method" | "pickup";
 type Step = { label: string; intent?: string; dialog?: DialogKind; value?: string };
 
 // Where the parcel is, as the courier's tracking shows it. Booked is set on shipping.
@@ -48,6 +48,9 @@ export type StatusControlProps = {
   // How it could be paid instead, worked out on the server as the change will make it (paymentSwitch,
   // switchedPayment); null once it ships.
   switchTo: { method: "cod" | "bank_transfer"; fromTotal: number; total: number; deliveryFee: number; advance: number; paid: number } | null;
+  // Collected at the office instead (markPickedUp): the order's money as it stands, the delivery fee
+  // only for cash on delivery, where it can come off. Null once it's delivered, cancelled or refused.
+  pickup: { total: number; deliveryFee: number; paid: number } | null;
 };
 
 const METHOD_NAMES = { cod: "cash on delivery", bank_transfer: "bank transfer" } as const;
@@ -61,11 +64,12 @@ function steps(props: StatusControlProps): { next: Step[]; other: Step[]; exits:
   return missing ? { ...listed, next: [{ label: `Record the advance, ${formatPKR(props.owedToConfirm)}`, dialog: "received" }, ...listed.next] } : listed;
 }
 
-function stepsFor({ status, cod, paidOut, owedToConfirm, collected, switchTo }: StatusControlProps): { next: Step[]; other: Step[]; exits: Step[] } {
+function stepsFor({ status, cod, paidOut, owedToConfirm, collected, switchTo, pickup }: StatusControlProps): { next: Step[]; other: Step[]; exits: Step[] } {
   const cancel: Step = { label: "Cancel order", dialog: "cancel" };
-  // Until it ships, how it's paid can change too.
+  // Until it ships, how it's paid can change too; until it's delivered, it can be collected at the office.
   const method: Step[] = switchTo ? [{ label: `Change to ${METHOD_NAMES[switchTo.method]}`, dialog: "method" }] : [];
-  const advance: Step[] = [...(cod && !paidOut ? [{ label: "Change the advance", dialog: "advance" as const }] : []), ...method];
+  const office: Step[] = pickup ? [{ label: "Picked up at the office", dialog: "pickup" }] : [];
+  const advance: Step[] = [...(cod && !paidOut ? [{ label: "Change the advance", dialog: "advance" as const }] : []), ...method, ...office];
   switch (status) {
     case "pending":
       return {
@@ -93,7 +97,7 @@ function stepsFor({ status, cod, paidOut, owedToConfirm, collected, switchTo }: 
 // The one control that moves an order on. Steps that need nothing more happen on the spot; the
 // rest open a dialog. What happened, or what's wrong, is said beside it.
 export function StatusControl(props: StatusControlProps) {
-  const { number, name, status, courierStatus, cod, advance, owedToConfirm, collected, courierCharge, codTaxPercent, switchTo } = props;
+  const { number, name, status, courierStatus, cod, advance, owedToConfirm, collected, courierCharge, codTaxPercent, switchTo, pickup } = props;
   const [state, action, pending] = useActionState<ActionState, FormData>(updateOrder, null);
   const [dialog, setDialog] = useState<DialogKind | null>(null);
   const [seen, setSeen] = useState(state);
@@ -108,8 +112,13 @@ export function StatusControl(props: StatusControlProps) {
   }
 
   const { next, other, exits } = steps(props);
+  // The pickup's figures follow its tick box: the delivery fee comes off unless it's unticked.
+  const [waive, setWaive] = useState(true);
+  const pickupTotal = pickup ? pickup.total - (waive ? pickup.deliveryFee : 0) : 0;
+  const pickupOwed = pickup ? pickupTotal - pickup.paid : 0;
   const run = (step: Step) => {
     if (step.dialog === "payout") setPayout(expected());
+    if (step.dialog === "pickup") setWaive(true);
     if (step.dialog) return setDialog(step.dialog);
     const form = new FormData();
     form.set("number", String(number));
@@ -360,6 +369,50 @@ export function StatusControl(props: StatusControlProps) {
               </p>
               {error}
               {footer(`Change to ${METHOD_NAMES[switchTo.method]}`, `Keep ${METHOD_NAMES[switchTo.method === "cod" ? "bank_transfer" : "cod"]}`)}
+            </form>
+          </DialogContent>
+        </Dialog>
+      ) : null}
+
+      {pickup ? (
+        <Dialog open={dialog === "pickup"} onOpenChange={(open) => !open && setDialog(null)}>
+          <DialogContent>
+            <form action={action} className="flex flex-col gap-4">
+              {hidden("pickup")}
+              <DialogHeader>
+                <DialogTitle>Was #{number} picked up at the office?</DialogTitle>
+                <DialogDescription>
+                  {status === "shipped"
+                    ? "It was marked shipped: this takes off its tracking number and courier charge. Only for a parcel that never went to the courier."
+                    : "Handed over in person, it's delivered now, with no courier charge and no shipping email."}
+                </DialogDescription>
+              </DialogHeader>
+              {pickup.deliveryFee > 0 ? (
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <input name="waiveDeliveryFee" type="checkbox" checked={waive} onChange={(event) => setWaive(event.target.checked)} className="size-4 accent-foreground" />
+                  Take off the {formatPKR(pickup.deliveryFee)} delivery fee
+                </label>
+              ) : null}
+              <dl className="divide-y divide-hairline text-sm tabular-nums">
+                <Figure term="Total" value={pickupTotal === pickup.total ? formatPKR(pickupTotal) : `${formatPKR(pickup.total)} → ${formatPKR(pickupTotal)}`} />
+                <Figure term="Paid so far" value={formatPKR(pickup.paid)} />
+                <Figure term={pickupOwed > 0 ? "Paid at the office" : "Still owed"} value={pickupOwed < 0 ? `${formatPKR(-pickupOwed)} too much` : formatPKR(Math.max(pickupOwed, 0))} />
+              </dl>
+              {pickupOwed > 0 ? (
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="mb-2 text-sm font-medium">How they paid it</legend>
+                  <div className="flex gap-4 text-sm">
+                    {(["cash", "bank_transfer"] as const).map((method) => (
+                      <label key={method} className="flex min-h-11 items-center gap-2">
+                        <input type="radio" name="paidBy" value={method} required defaultChecked={method === "cash"} className="size-4 accent-foreground" />
+                        {method === "cash" ? "Cash" : "Bank transfer"}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ) : null}
+              {error}
+              {footer("Yes, picked up")}
             </form>
           </DialogContent>
         </Dialog>

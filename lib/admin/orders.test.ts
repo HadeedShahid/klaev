@@ -8,6 +8,7 @@ import { catalogSeedStatements } from "@/scripts/lib/catalog-seed";
 import type { CheckoutValues } from "../checkout";
 import { createTestDb } from "../db/test-db";
 import { discounts, orders, variants } from "../db/schema";
+import { pickedUp } from "../order-status";
 import { placeOrder } from "../orders";
 import {
   cancelOrder,
@@ -21,6 +22,7 @@ import {
   listOrders,
   markDelivered,
   markPacked,
+  markPickedUp,
   markRefused,
   markShipped,
   orderCounts,
@@ -489,5 +491,65 @@ describe("changing how an order is paid", () => {
     const after = await read(off.number);
     expect(after.discountTotal).toBe(before.discountTotal);
     expect(after.total).toBe(before.subtotal - before.discountTotal + 900);
+  });
+});
+
+describe("picked up at the office", () => {
+  const read = async (number: number) => (await getAdminOrder(store.db, number))!;
+
+  test("an order paid online and collected in person: delivered with no courier, nothing more to pay", async () => {
+    const number = await place(bilal);
+    await confirmOrder(store.db, number);
+    expect(await markPickedUp(store.db, number, {})).toEqual({ ok: true });
+    const order = await read(number);
+    expect(order).toMatchObject({ status: "delivered", paymentMethod: "bank_transfer", courierFee: 0, trackingNumber: null, shippedAt: null, total: 17999, paid: 17999 });
+    expect(pickedUp(order)).toBe(true);
+    expect(paymentState(order)).toBe("paid");
+    expect(orderProfit(order)).toMatchObject({ revenue: 17999, courier: 0, tax: 0 });
+  });
+
+  test("a parcel marked shipped by mistake is put right: no tracking, no courier charge", async () => {
+    const number = await place(bilal, DARK_BROWN_M);
+    await confirmOrder(store.db, number);
+    await markShipped(store.db, number, { trackingNumber: "In Office", courierFee: 310 });
+    expect(await markPickedUp(store.db, number, {})).toEqual({ ok: true });
+    const order = await read(number);
+    expect(order).toMatchObject({ status: "delivered", courierFee: 0, trackingNumber: null, courierStatus: null, shippedAt: null });
+    expect(orderProfit(order).courier).toBe(0);
+  });
+
+  test("cash on delivery collected in person: the rest is paid there, the delivery fee can come off, and no courier tax is due", async () => {
+    const number = await place(ayesha);
+    await confirmOrder(store.db, number);
+    expect(await markPickedUp(store.db, number, {})).toMatchObject({ ok: false, message: expect.stringContaining("how they paid") });
+    expect(await markPickedUp(store.db, number, { paidBy: "cash", waiveDeliveryFee: true })).toEqual({ ok: true });
+    const order = await read(number);
+    expect(order).toMatchObject({ status: "delivered", paymentMethod: "in_person", deliveryFee: 0, total: 17999, advance: 0, paid: 17999, courierFee: 0 });
+    expect(order.payments.map((payment) => [payment.method, payment.amount, payment.note])).toEqual([
+      ["bank_transfer", 2000, "Advance"],
+      ["cash", 15999, "Paid at pickup"],
+    ]);
+    expect(paymentState(order)).toBe("paid");
+    expect(orderProfit(order)).toMatchObject({ revenue: 17999, courier: 0, tax: 0 });
+  });
+
+  test("an order still waiting, paid in full at the office with the fee kept, is confirmed and handed over", async () => {
+    const number = await place(ayesha, DARK_BROWN_M);
+    expect(await markPickedUp(store.db, number, { paidBy: "bank_transfer", waiveDeliveryFee: false })).toEqual({ ok: true });
+    const order = await read(number);
+    expect(order).toMatchObject({ status: "delivered", deliveryFee: 900, total: 18899, paid: 18899 });
+    expect(order.confirmedAt).not.toBeNull();
+  });
+
+  test("it can't take more than the order now comes to, or hand over one already delivered or cancelled", async () => {
+    const number = await place(ayesha);
+    await recordPayment(store.db, number, { method: "bank_transfer", amount: 18899, reference: "", receivedAt: new Date() });
+    expect(await markPickedUp(store.db, number, { waiveDeliveryFee: true })).toMatchObject({ ok: false, message: expect.stringContaining("more than") });
+    expect(await markPickedUp(store.db, number, { waiveDeliveryFee: false })).toEqual({ ok: true });
+    expect(await markPickedUp(store.db, number, {})).toMatchObject({ ok: false, message: expect.stringContaining("already delivered") });
+
+    const cancelled = await place(bilal, DARK_BROWN_M);
+    await cancelOrder(store.db, cancelled);
+    expect(await markPickedUp(store.db, cancelled, {})).toMatchObject({ ok: false, message: expect.stringContaining("cancelled") });
   });
 });

@@ -498,7 +498,26 @@ test.describe("admin", () => {
     // Once it's in, it isn't offered again.
     await page.getByRole("button", { name: "Update status" }).click();
     await expect(page.getByRole("menuitem", { name: /^Record the advance/ })).toHaveCount(0);
-    await page.keyboard.press("Escape");
+
+    // He came to the office for it instead: the delivery fee comes off, and he pays the rest there in cash.
+    await page.getByRole("menuitem", { name: /^Picked up at the office/ }).click();
+    const pickup = page.getByRole("dialog", { name: `Was #${number} picked up at the office?` });
+    await expect(pickup.getByLabel("Take off the PKR 900 delivery fee")).toBeChecked();
+    await expect(pickup.getByText("PKR 18,899 → PKR 17,999")).toBeVisible();
+    await expect(pickup.getByText("PKR 15,999")).toBeVisible();
+    await pickup.getByLabel("Cash").check();
+    await pickup.getByRole("button", { name: "Yes, picked up" }).click();
+    await expect(pickup).toBeHidden();
+    const header = page.locator("header").filter({ hasText: `#${number}` });
+    await expect(header.getByText("Delivered", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Picked up/).first()).toBeVisible();
+    await expect(page.getByText(/· In person$/)).toBeVisible();
+    await page.getByRole("tab", { name: "Payments" }).click();
+    await expect(page.getByText("Cash, paid at pickup")).toBeVisible();
+    await page.getByRole("tab", { name: "History" }).click();
+    await expect(page.getByText("Picked up in person", { exact: true })).toBeVisible();
+    await page.getByRole("tab", { name: "Payments" }).click();
+    await expect(page.getByText(/Courier charge\s*−PKR 0/)).toBeVisible();
   });
 
   // Oxblood's M and L are sold out and no other test looks at them; each phone restocks its own.

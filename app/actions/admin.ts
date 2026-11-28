@@ -16,6 +16,7 @@ import {
   getAdminOrder,
   markDelivered,
   markPacked,
+  markPickedUp,
   markRefused,
   markShipped,
   recordAdvance,
@@ -73,6 +74,7 @@ const DONE: Record<string, string> = {
   cancel: "Cancelled. The units are back in stock.",
   advance: "Advance saved.",
   payment_method: "Payment changed. Their order page shows it now; let them know on WhatsApp.",
+  pickup: "Marked picked up.",
   advance_received: "Advance recorded.",
   payment: "Payment recorded.",
   payout: "Payout recorded.",
@@ -105,6 +107,7 @@ export async function updateOrder(_: ActionState, form: FormData): Promise<Actio
     cancel: () => cancelOrder(db, number),
     advance: () => setAdvance(db, number, rupees(form.get("advance"))),
     payment_method: () => changePayment(db, number, String(form.get("method") ?? "")),
+    pickup: () => markPickedUp(db, number, { paidBy: String(form.get("paidBy") ?? ""), waiveDeliveryFee: form.get("waiveDeliveryFee") === "on" }),
     advance_received: () =>
       recordAdvance(db, number, rupees(form.get("amount")), new Date(`${form.get("receivedAt")}T12:00:00+05:00`)),
     payment: () =>

@@ -15,7 +15,7 @@ Klaev sells premium leather jackets and belts in Pakistan. This repo replaces th
 | Courier | PostEx, with no API integration. Tracking numbers are entered by hand. Named only inside the admin, never on the storefront or in customer emails |
 | PostEx fees | Paid upfront when a parcel is booked: about PKR 310 for a prepaid (bank transfer) parcel, and about PKR 590 for a COD parcel (delivery plus cash handling). Rates vary with weight and city, so each order's charge starts from a default in Settings and can be changed. When PostEx pays an order's COD cash out, it deducts 4% of the COD amount as tax. Payouts come per order (settled 27 October 2026) |
 | Refunds | Not offered, including for defects |
-| Exchanges | Size exchanges within 7 days of delivery. The customer pays delivery both ways |
+| Exchanges | Size exchanges within 3 days of delivery (7 until 28 November 2026). The customer pays delivery both ways |
 | WhatsApp | +92 323 1483650 |
 | Ads | Meta Pixel and Conversions API built in, switched off until ads run |
 | Admin login | A password for the one admin, set with `pnpm admin:password`. Clerk was dropped on 26 October 2026: with one admin it added a dependency and nothing else. Staff accounts later |
@@ -122,7 +122,7 @@ One page, built for phones:
 
 The order total never changes, only the split between advance and cash on delivery. The PKR 2,000 default lives in Settings.
 
-**Exchanges.** No refunds. Size exchanges are accepted within 7 days of delivery, unworn with tags intact. An exchange starts from the original order: pick the new size, the returned piece goes back into stock when it arrives, and the replacement ships as a linked order. The customer pays delivery both ways. The exchange delivery fee is a setting.
+**Exchanges.** No refunds. Size exchanges are accepted within 3 days of delivery (7 days for orders placed before 28 November 2026, which keep that promise), unworn with tags intact. An exchange starts from the original order: pick the new size, the returned piece goes back into stock when it arrives, and the replacement ships as a linked order. The customer pays delivery both ways. The exchange delivery fee is a setting.
 
 ## Admin
 

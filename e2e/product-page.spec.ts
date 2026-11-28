@@ -137,7 +137,7 @@ test.describe("product page", () => {
 
   test("states the exchange policy and offers WhatsApp help", async ({ page }) => {
     await page.goto(CROPPED);
-    await expect(page.getByText("Size exchanges within 7 days of delivery")).toBeVisible();
+    await expect(page.getByText("Size exchanges within 3 days of delivery")).toBeVisible();
     await expect(page.getByText("No refunds.").filter({ visible: true })).toBeVisible();
     await expect(page.getByRole("link", { name: /WhatsApp/ }).first()).toHaveAttribute(
       "href",

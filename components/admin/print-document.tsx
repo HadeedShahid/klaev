@@ -123,7 +123,7 @@ export function PrintDocument({ order, kind, exchangeFor = null }: { order: Admi
       ) : null}
 
       <footer className="mt-auto border-t border-neutral-300 pt-4 text-neutral-600">
-        Size exchanges within 7 days of delivery. Unworn, tags on. You cover delivery both ways. No refunds.
+        Size exchanges within {STORE.exchangeDays} days of delivery. Unworn, tags on. You cover delivery both ways. No refunds.
       </footer>
     </article>
   );

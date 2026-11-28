@@ -8,11 +8,14 @@
 import { STORE } from "@/lib/store";
 
 export type PageKind = "page" | "policy";
-export type PageDefault = { handle: string; kind: PageKind; title: string; description: string; body: string };
+// `updated`: the day a page's terms last changed, where that's later than when it was written.
+export type PageDefault = { handle: string; kind: PageKind; title: string; description: string; body: string; updated?: Date };
 
 const ADDRESS = `${STORE.address.street}, ${STORE.address.city} ${STORE.address.postalCode}, ${STORE.address.country}`;
 // When these policies were written; an edit in the admin shows its own date instead.
 export const POLICIES_WRITTEN = new Date("2026-10-27T12:00:00+05:00");
+// Size exchanges went from 7 days to 3: the pages that state the window carry this date.
+export const EXCHANGES_CHANGED = new Date("2026-11-28T12:00:00+05:00");
 
 export const PAGE_DEFAULTS: PageDefault[] = [
   {
@@ -57,6 +60,7 @@ A parcel that can't be delivered comes back to us.`,
   {
     handle: "refund-policy",
     kind: "policy",
+    updated: EXCHANGES_CHANGED,
     title: "Exchanges and refunds",
     description: "Size exchanges within {exchange_days} days of delivery. No refunds.",
     body: `Size exchanges within {exchange_days} days of delivery. No refunds.
@@ -115,6 +119,7 @@ If this policy changes, this page will say so, with a new date.`,
   {
     handle: "terms-of-service",
     kind: "policy",
+    updated: EXCHANGES_CHANGED,
     title: "Terms of service",
     description: "The terms for buying from Klaev: orders, payment, delivery and exchanges.",
     body: `These terms cover buying from Klaev at klaev.com. Placing an order means you accept them, along with our [delivery](/policies/shipping-policy), [exchanges and refunds](/policies/refund-policy) and [privacy](/policies/privacy-policy) policies.
@@ -144,3 +149,8 @@ We may update these terms. The version on this page when you order is the one th
 These terms are governed by the laws of Pakistan. Nothing in them takes away rights you have under that law.`,
   },
 ];
+
+// The date a page shows as "Last updated" (and the sitemap gives) until it's edited in the admin.
+export function writtenOn(handle: string): Date {
+  return PAGE_DEFAULTS.find((page) => page.handle === handle)?.updated ?? POLICIES_WRITTEN;
+}

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { POLICIES_WRITTEN, type PageKind } from "@/data/pages";
+import { writtenOn, type PageKind } from "@/data/pages";
 import { COLLECTION_LISTINGS, HOME_LISTING, type Listing } from "@/data/search-listings";
 
 import type { Product } from "./catalog";
@@ -289,7 +289,7 @@ export function sitemapEntries({ products, collections, pages, posts }: SitemapI
     ...products.map((product) => ({ url: at(`/products/${product.handle}`), images: product.images.map((image) => image.src) })),
     ...pages.map((page) => ({
       url: at(`/${page.kind === "policy" ? "policies" : "pages"}/${page.handle}`),
-      lastModified: page.updatedAt ?? POLICIES_WRITTEN,
+      lastModified: page.updatedAt ?? writtenOn(page.handle),
     })),
     { url: at("/pages/contact") },
     { url: at("/pages/jackets-size-chart") },

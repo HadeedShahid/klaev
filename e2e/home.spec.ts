@@ -110,7 +110,7 @@ test.describe("landing page", () => {
     await expect(cod).toContainText("PKR 16,899");
     await expect(cod).toContainText("PKR 18,899");
     await expect(pay.getByTestId("pay-bank")).toContainText("PKR 17,999");
-    await expect(pay.getByText(/Size exchanges within 7 days of delivery/)).toBeVisible();
+    await expect(pay.getByText(/Size exchanges within 3 days of delivery/)).toBeVisible();
   });
 
   test("points to the other jackets and to made-to-order", async ({ page }) => {

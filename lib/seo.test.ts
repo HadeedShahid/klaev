@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, test } from "vitest";
 
-import { POLICIES_WRITTEN } from "@/data/pages";
+import { EXCHANGES_CHANGED, POLICIES_WRITTEN } from "@/data/pages";
 import { HOME_LISTING } from "@/data/search-listings";
 
 import type { Product } from "./catalog";
@@ -80,7 +80,7 @@ describe("structured data", () => {
           "@type": "MerchantReturnPolicy",
           applicableCountry: "PK",
           returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
-          merchantReturnDays: 7,
+          merchantReturnDays: 3,
           returnMethod: "https://schema.org/ReturnByMail",
           returnFees: "https://schema.org/ReturnFeesCustomerResponsibility",
           refundType: "https://schema.org/ExchangeRefund",
@@ -130,7 +130,7 @@ describe("structured data", () => {
         postalCode: "54660",
         addressCountry: "PK",
       },
-      hasMerchantReturnPolicy: { merchantReturnDays: 7, refundType: "https://schema.org/ExchangeRefund" },
+      hasMerchantReturnPolicy: { merchantReturnDays: 3, refundType: "https://schema.org/ExchangeRefund" },
     });
     expect(graph.find((node) => node["@type"] === "WebSite")).toMatchObject({
       name: "Klaev",
@@ -220,6 +220,8 @@ describe("the sitemap", () => {
       pages: [
         { handle: "about", kind: "page", updatedAt: null },
         { handle: "refund-policy", kind: "policy", updatedAt: edited },
+        { handle: "terms-of-service", kind: "policy", updatedAt: null },
+        { handle: "privacy-policy", kind: "policy", updatedAt: null },
       ],
       posts: [
         { handle: "older", publishedAt: published, updatedAt: published, coverSrc: null },
@@ -233,6 +235,8 @@ describe("the sitemap", () => {
       "https://klaev.com/products/black-cropped-leather-jacket",
       "https://klaev.com/pages/about",
       "https://klaev.com/policies/refund-policy",
+      "https://klaev.com/policies/terms-of-service",
+      "https://klaev.com/policies/privacy-policy",
       "https://klaev.com/pages/contact",
       "https://klaev.com/pages/jackets-size-chart",
       "https://klaev.com/blogs/blog",
@@ -243,6 +247,10 @@ describe("the sitemap", () => {
     expect(at("/products/black-cropped-leather-jacket")?.images).toEqual(jacket.images.map((image) => image.src));
     expect(at("/pages/about")?.lastModified).toEqual(POLICIES_WRITTEN);
     expect(at("/policies/refund-policy")?.lastModified).toEqual(edited);
+    // The exchange window changed on 28 November 2026: the pages that state it carry that date,
+    // the others keep the day they were written.
+    expect(at("/policies/terms-of-service")?.lastModified).toEqual(EXCHANGES_CHANGED);
+    expect(at("/policies/privacy-policy")?.lastModified).toEqual(POLICIES_WRITTEN);
     expect(at("/blogs/blog")?.lastModified).toEqual(edited);
     expect(at("/blogs/blog/how-it-fits")).toMatchObject({ lastModified: edited, images: ["https://media.example/journal/fit.webp"] });
     expect(at("/blogs/blog/older")?.images).toBeUndefined();

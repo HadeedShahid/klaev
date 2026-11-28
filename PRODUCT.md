@@ -38,7 +38,7 @@ Real leather in a market full of bonded scraps sold as "genuine leather". Klaev'
 - Payments: cash on delivery (PKR 900 delivery fee, PKR 2,000 advance by default sent to the owner's bank account) or bank transfer (free delivery). No card gateway.
 - Orders are confirmed with the customer on WhatsApp (+92 323 1483650) before shipping.
 - Courier: PostEx, booked by hand. Never named on the storefront or in customer emails.
-- Exchanges: size exchanges within 7 days of delivery, unworn with tags intact, customer pays delivery both ways. No refunds.
+- Exchanges: size exchanges within 3 days of delivery, unworn with tags intact, customer pays delivery both ways. No refunds.
 - Custom jackets are made to order. For now an enquiry goes to WhatsApp or the contact form. A jacket designer is planned later.
 - Full feature scope: `docs/scope.md`.
 

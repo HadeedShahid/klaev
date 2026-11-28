@@ -24,7 +24,11 @@ test.describe("pages", () => {
   test("the policies state the real terms, with the current amounts", async ({ page }) => {
     await page.goto("/policies/refund-policy");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Exchanges and refunds");
-    await expect(page.getByText("Size exchanges within 7 days of delivery. No refunds.")).toBeVisible();
+    await expect(page.getByText("Size exchanges within 3 days of delivery. No refunds.")).toBeVisible();
+    // The window went from 7 days to 3 on 28 November 2026; the pages that state it say so.
+    await expect(page.getByText("Last updated 28 November 2026")).toBeVisible();
+    await page.goto("/policies/privacy-policy");
+    await expect(page.getByText("Last updated 27 October 2026")).toBeVisible();
     await page.goto("/policies/shipping-policy");
     await expect(page.getByText(/Cash on delivery: PKR 900 delivery\. Send a PKR 2,000 advance/)).toBeVisible();
     await expect(page.getByRole("link", { name: "tracking page" })).toHaveAttribute("href", "/track");

@@ -4,7 +4,8 @@ export const STORE = {
   siteUrl: "https://klaev.com",
   codDeliveryFee: 900,
   codAdvance: 2000,
-  exchangeDays: 7,
+  // Size exchanges, counted from delivery. 3 since 28 November 2026 (7 before).
+  exchangeDays: 3,
   deliveryDays: "2 to 5",
   whatsappNumber: "923231483650",
   whatsappDisplay: "+92 323 1483650",

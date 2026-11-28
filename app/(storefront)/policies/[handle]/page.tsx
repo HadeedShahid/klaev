@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { RichText } from "@/components/site/rich-text";
 import { StorePage } from "@/components/site/store-page";
-import { PAGE_DEFAULTS, POLICIES_WRITTEN } from "@/data/pages";
+import { PAGE_DEFAULTS, writtenOn } from "@/data/pages";
 import { getPage } from "@/lib/pages";
 import { getCodTerms } from "@/lib/settings";
 import { fillTerms } from "@/lib/store-terms";
@@ -29,7 +29,7 @@ export default async function PolicyPage({ params }: PageProps<"/policies/[handl
   const loaded = await load((await params).handle);
   if (!loaded) notFound();
   return (
-    <StorePage path={`/policies/${loaded.page.handle}`} title={loaded.page.title} updated={loaded.page.updatedAt ?? POLICIES_WRITTEN}>
+    <StorePage path={`/policies/${loaded.page.handle}`} title={loaded.page.title} updated={loaded.page.updatedAt ?? writtenOn(loaded.page.handle)}>
       <RichText body={fillTerms(loaded.page.body, loaded.terms)} />
     </StorePage>
   );

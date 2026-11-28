@@ -27,7 +27,7 @@ describe("store pages", () => {
       }
     }
     const filled = fillTerms("Send {advance}, delivery {cod_fee}, within {exchange_days} days, in {delivery_days} days.", { codAdvance: 2000, codDeliveryFee: 900 });
-    expect(filled).toBe("Send PKR 2,000, delivery PKR 900, within 7 days, in 2 to 5 days.");
+    expect(filled).toBe("Send PKR 2,000, delivery PKR 900, within 3 days, in 2 to 5 days.");
   });
 
   test("links are words with a site, web or mail target; anything else stays text", () => {

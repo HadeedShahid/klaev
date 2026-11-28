@@ -678,7 +678,7 @@ Printed documents leave the screen palette behind: black text on white paper, no
 
 ### Hierarchy
 - **Hero** (600, 2.5rem rising to 3.75rem at 768px, line-height 1.05, tracking -0.025em, balanced wrap): the landing page headline only, one per page.
-- **Title** (600, 2rem rising to 3rem at 768px, line-height 1.1, tracking -0.025em, balanced wrap): landing story section headlines ("Cut to the waist.", "Made to measure."). The same 2rem size, weight and tracking is the page title on the collection, cart, checkout, order and not-found pages, which hold at 2rem on desktop and set line-height 1.25 (the order title balances its wrap).
+- **Title** (600, 2rem rising to 3rem at 768px, line-height 1.1, tracking -0.025em, balanced wrap): landing story section headlines ("Cut to the waist.", "Made to measure."). The same 2rem size, weight and tracking is the page title on the collection, cart, checkout, order, not-found and refresh (`app/(storefront)/error.tsx`) pages, which hold at 2rem on desktop and set line-height 1.25 (the order title balances its wrap).
 - **Display** (600, 1.75rem rising to 2.25rem at 768px, line-height 1.15, tracking -0.025em, balanced wrap): the product name. Landing sub-section headings (the colour cards row, the FAQ, the line tiles) use the same size at line-height 1.25; the line tiles hold at 1.75rem.
 - **Headline** (600, 1.25rem, tracking -0.025em): section headings such as "More from Klaev" and collection names; the checkout section legends ("Contact", "Delivery", "How you pay") and the order page sections ("Where to send it", "Your order", "Delivering to"); the cart drawer's "Cart" title.
 - **Price** (500, 1.25rem, tabular): the product price directly under the name. The sticky bar repeats it at 0.875rem semibold.
@@ -773,7 +773,7 @@ The icon is an Ink K in Geist 600 on a Paper tile, centred on the letter's own i
 ### Buttons
 Calm, solid and few.
 - **Shape:** full pill (9999px).
-- **Shared pill:** one class string in `lib/styles.ts` defines the black pill for links and buttons on the landing page, cart and not-found page. New surfaces reuse it rather than restating the classes.
+- **Shared pill:** one class string in `lib/styles.ts` defines the black pill for links and buttons on the landing page, cart, not-found page and refresh screen. New surfaces reuse it rather than restating the classes.
 - **Primary:** Ink ground, Paper on Ink label, 500 weight at 0.9375rem, 48px tall with 20 to 24px side padding; 56px tall and full width in the desktop buy column and the cart order action.
 - **Hover / Active:** ground eases to 85% Ink; pressing scales to 0.98. Focus uses the global 2px Ink outline at 2px offset.
 - **Disabled:** Panel Grey ground with Quiet Grey label (sold out, with no batch on order).

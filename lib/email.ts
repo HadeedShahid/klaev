@@ -22,8 +22,9 @@ export async function sendEmail(mailer: Mailer | undefined, { to, replyTo = STOR
   }
 }
 
-// The address links in an email use: the preview's own while testing there, otherwise the real
-// store. Only a Worker's own workers.dev name can reach this code, so that Host can be trusted.
+// The address links in an email use: a workers.dev preview's own while testing there (that address
+// is off in wrangler.jsonc), otherwise the real store. Only a Worker's own
+// workers.dev name can reach this code, so that Host can be trusted.
 export function siteOrigin(host: string | null) {
   return host?.endsWith(".workers.dev") ? `https://${host}` : STORE.siteUrl;
 }

@@ -67,8 +67,8 @@ const CRAWL_NOISE = [
   "/*?*preview_script_id=*",
 ];
 
-// Only the real domain is for search. The workers.dev preview serves the same store, and a copy of
-// it in the index would compete with klaev.com.
+// Only the real domain is for search. Any other address serving the same store (a local server, or
+// a workers.dev preview if it's switched back on) would compete with klaev.com in the index.
 export function robotsFor(host: string | null): MetadataRoute.Robots {
   if (host !== new URL(SITE).host) return { rules: { userAgent: "*", disallow: "/" } };
   return {

@@ -60,6 +60,21 @@ test.describe("search engines", () => {
     expect(await agents.text()).toContain("## Placing an order");
   });
 
+  test("Google Merchant Center gets every size on sale at /feeds/google.xml, under the item IDs Shopify gave it", async ({ request }) => {
+    const response = await request.get("/feeds/google.xml");
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toBe("application/xml; charset=utf-8");
+    const xml = await response.text();
+    // Six jackets on sale with 21 sizes between them. The belts are drafts, so they're left out.
+    expect(xml.match(/<item>/g)).toHaveLength(21);
+    expect(xml).not.toContain("belt");
+    expect(xml).toContain("<g:id>shopify_ZZ_9077865939015_49253873647687</g:id>");
+    expect(xml).toContain("<g:title>Men's Dark Brown Cropped Sheepskin Leather Jacket, Size S</g:title>");
+    expect(xml).toContain("<g:link>https://klaev.com/products/dark-brown-cropped-sheepskin-leather-jacket?variant=49253873647687</g:link>");
+    expect(xml).toContain("<g:id>shopify_ZZ_7346324996167_42205323231303</g:id>");
+    expect(xml.match(/<g:availability>(in_stock|out_of_stock)<\/g:availability>/g)).toHaveLength(21);
+  });
+
   test("robots.txt opens klaev.com to crawlers, and keeps them off any other address", async ({ request, baseURL }) => {
     const text = await (await request.get("/robots.txt")).text();
     if (new URL(baseURL!).host === "klaev.com") {

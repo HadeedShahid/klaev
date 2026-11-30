@@ -114,3 +114,18 @@ describe("products", () => {
     expect(await productCounts(store.db)).toMatchObject({ draft: expect.any(Number), active: expect.any(Number), archived: 0 });
   });
 });
+
+describe("the fit note", () => {
+  test("the fit note is saved tidied, capped at 200 characters, and left alone by a save without it", async () => {
+    const created = await createProduct(store.db, { title: "Tan Cropped Suede Jacket", collectionHandle: "cropped-leather-jackets", price: 18999, sizes: ["M"] });
+    if (!created.ok) throw new Error(created.message);
+    expect(await saveProduct(store.db, created.id, { ...details, fitNote: `  Model is 5'11"   and wears M.  ` })).toEqual({ ok: true });
+    expect((await getProductForEdit(store.db, created.id))?.fitNote).toBe(`Model is 5'11" and wears M.`);
+    expect(await saveProduct(store.db, created.id, { ...details, fitNote: "x".repeat(201) })).toMatchObject({ ok: false });
+    expect(await saveProduct(store.db, created.id, details)).toEqual({ ok: true });
+    expect((await getProductForEdit(store.db, created.id))?.fitNote).toBe(`Model is 5'11" and wears M.`);
+    expect(await saveProduct(store.db, created.id, { ...details, fitNote: " " })).toEqual({ ok: true });
+    expect((await getProductForEdit(store.db, created.id))?.fitNote).toBeNull();
+  });
+
+});

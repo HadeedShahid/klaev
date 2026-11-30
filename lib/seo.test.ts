@@ -16,6 +16,7 @@ const jacket: Product = {
   compareAtPrice: null,
   colour: "Black",
   tagline: "Cropped at the waist, in black sheepskin.",
+  fitNote: null,
   seoTitle: null,
   seoDescription: null,
   intro: ["A short jacket in full-grain leather."],

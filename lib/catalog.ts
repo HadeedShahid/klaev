@@ -30,6 +30,7 @@ export type Product = {
   compareAtPrice: number | null;
   colour: string | null;
   tagline: string | null;
+  fitNote: string | null;
   seoTitle: string | null;
   seoDescription: string | null;
   intro: string[];
@@ -76,6 +77,7 @@ async function readCatalog() {
     compareAtPrice: row.compareAtPrice,
     colour: row.colour,
     tagline: row.tagline,
+    fitNote: row.fitNote,
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
     intro: row.intro,

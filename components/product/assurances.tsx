@@ -1,8 +1,9 @@
-import { MessageCircle, Repeat2, Truck } from "lucide-react";
+import { Repeat2, Truck } from "lucide-react";
 
-import { STORE, whatsappLink } from "@/lib/store";
+import { STORE } from "@/lib/store";
 
-export function Assurances({ productTitle }: { productTitle: string }) {
+// Delivery and exchanges under the payment options. Questions go to WhatsApp from the purchase panel.
+export function Assurances() {
   return (
     <ul className="flex flex-col gap-3 text-sm">
       <li className="flex gap-3">
@@ -14,18 +15,6 @@ export function Assurances({ productTitle }: { productTitle: string }) {
         <span>
           Size exchanges within {STORE.exchangeDays} days of delivery. Unworn, tags on. You cover delivery both
           ways. No refunds.
-        </span>
-      </li>
-      <li className="flex gap-3">
-        <MessageCircle className="mt-0.5 size-4.5 shrink-0" strokeWidth={1.6} aria-hidden />
-        <span>
-          Questions about fit?{" "}
-          <a
-            href={whatsappLink(`Hi Klaev, I have a question about the ${productTitle}.`)}
-            className="font-medium underline hover:no-underline"
-          >
-            WhatsApp us
-          </a>
         </span>
       </li>
     </ul>

@@ -13,6 +13,7 @@ const cropped: Product = {
   compareAtPrice: null,
   colour: "Black",
   tagline: "Cropped clean. Built in full grain.",
+  fitNote: null,
   seoTitle: null,
   seoDescription: null,
   intro: ["Cut to sit at the waist.", "A-grade full-grain sheepskin, finished in Pakistan."],

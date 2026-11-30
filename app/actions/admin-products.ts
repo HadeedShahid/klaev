@@ -62,6 +62,7 @@ export async function saveProductAction(_: ActionState, form: FormData): Promise
   const result = await saveProduct(await getDb(), Number(form.get("productId")), {
     title: text(form, "title"),
     tagline: text(form, "tagline"),
+    fitNote: text(form, "fitNote"),
     colour: text(form, "colour"),
     collectionHandle: text(form, "collectionHandle"),
     status,

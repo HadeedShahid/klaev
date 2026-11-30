@@ -791,7 +791,11 @@ The step that defines the buy flow.
 - **Style:** two-column grid, 8px gap; each card is a whole-card radio at xl radius, 1px Outline Grey border on white, 12px by 16px padding, at least 64px tall. Size in 1rem semibold, chest measurement beneath as Caption in Quiet Grey.
 - **Selected:** border and a 1px ring in Ink, giving a 2px Ink outline.
 - **Sold out:** stays visible, Panel Grey ground, Quiet Grey text, "Sold out" caption, not-allowed cursor.
+- **Fit note:** under the grid, the owner's own line from the admin (the model's height and the size worn, how it fits), in Small Quiet Grey. Nothing shows without one; the store never invents it.
 - **Behaviour:** choosing a size rewrites the primary action to "Add to cart, size M". Pressing the action with no size scrolls the grid into view and focuses the first available card.
+
+### Ask on WhatsApp
+Under the size step, after the action (below the sticky bar's place on phones, below the pill on wide screens): a one-line row in the size guide's own form, Panel Grey at xl radius, 44px tall with 16px side padding, Accent Grey on hover. WhatsApp's glyph at 18px in WhatsApp green leads, then "Questions? Ask us on WhatsApp" in Small 500 Ink, and a ChevronRight in Ink at 45% at the right. It opens WhatsApp in a new tab with the message written, naming the jacket and, once chosen, the size. WhatsApp green (`--whatsapp`, #25D366) is WhatsApp's own colour and appears only on that glyph: it names the channel, so Ink stays the store's only accent and the black pill stays the one action that leads. Chosen by the owner on 30 November 2026 from three quieter variants (a white outlined card, this grey row, a bare text link) after a green-tinted card was "more overpowering" than the Add to cart pill; it replaces the small "Questions about fit? WhatsApp us" line under the payment options.
 
 ### Sticky Buy Bar
 On phones, fixed to the bottom from first paint: white ground, hairline top rule, price (semibold, tabular) with the advance "to confirm" line beneath it, and the primary pill to the right. From 768px it dissolves into the buy column as a full-width pill.

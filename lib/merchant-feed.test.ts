@@ -20,6 +20,7 @@ const cropped: Product = {
   compareAtPrice: null,
   colour: "Black",
   tagline: "Cropped clean. Built in full grain.",
+  fitNote: null,
   seoTitle: "Men’s Black Cropped Leather Jacket | Klaev Pakistan",
   seoDescription: null,
   intro: ["Cut to sit at the waist.", "A-grade full-grain sheepskin, finished in Pakistan."],

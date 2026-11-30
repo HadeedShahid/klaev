@@ -15,6 +15,7 @@ import {
 } from "react";
 
 import { addToCart, type AddToCartState } from "@/app/actions/cart";
+import { AskOnWhatsApp } from "@/components/product/ask-on-whatsapp";
 import { RestockNotice } from "@/components/product/restock-notice";
 import { notifyCartChanged, openCartDrawer } from "@/components/site/cart-link";
 import { BusyLabel } from "@/components/ui/busy-label";
@@ -28,6 +29,7 @@ import { cn } from "@/lib/utils";
 type SizeOption = { variantId: string; size: string; measurement: string | null; available: boolean };
 
 type Props = {
+  productTitle: string;
   price: string;
   // The cash-on-delivery advance for this item, already formatted: what is sent now to confirm.
   confirmNow: string;
@@ -37,6 +39,8 @@ type Props = {
   sizeGuide: ReactNode;
   // A new batch is on order and a size is sold out (lib/restock.ts).
   restocking: boolean;
+  // The owner's line under the sizes: the model's height and size worn, how it fits.
+  fitNote: string | null;
 };
 
 const idle: AddToCartState = { status: "idle" };
@@ -48,7 +52,7 @@ const noSubscribe = () => () => {};
 const linkedVariant = () => new URLSearchParams(window.location.search).get("variant");
 const noLink = () => null;
 
-export function PurchasePanel({ price, confirmNow, sizes, singleVariant, sizeGuide, restocking }: Props) {
+export function PurchasePanel({ productTitle, price, confirmNow, sizes, singleVariant, sizeGuide, restocking, fitNote }: Props) {
   const [state, formAction, pending] = useActionState(addToCart, idle);
   // Told only once the action says it's really in the cart.
   useEffect(() => {
@@ -167,6 +171,7 @@ export function PurchasePanel({ price, confirmNow, sizes, singleVariant, sizeGui
               </label>
             ))}
           </div>
+          {fitNote ? <p className="text-sm leading-snug text-pretty text-muted-foreground">{fitNote}</p> : null}
           {sizeGuide}
         </div>
       ) : null}
@@ -224,6 +229,8 @@ export function PurchasePanel({ price, confirmNow, sizes, singleVariant, sizeGui
           )}
         </div>
       </div>
+
+      <AskOnWhatsApp productTitle={productTitle} size={chosen?.size ?? null} />
     </form>
   );
 }

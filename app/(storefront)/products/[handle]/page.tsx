@@ -147,16 +147,18 @@ async function ProductView({ product }: { product: Product }) {
           </div>
 
           <PurchasePanel
+            productTitle={product.title}
             price={formatPKR(product.price)}
             confirmNow={formatPKR(codSummary(product.price, { advance: terms.codAdvance, deliveryFee: terms.codDeliveryFee }).advance)}
             sizes={sizes}
             singleVariant={single ? { variantId: single.id, available: single.available } : null}
             sizeGuide={product.sizeGuide ? <SizeGuide guide={product.sizeGuide} /> : null}
             restocking={isRestocking(product)}
+            fitNote={product.fitNote}
           />
 
           <PaymentOptions id={product.handle} subtotal={product.price} terms={terms} />
-          <Assurances productTitle={product.title} />
+          <Assurances />
           <ProductDetails intro={product.intro} sections={product.sections} />
         </div>
       </div>

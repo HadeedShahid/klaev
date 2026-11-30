@@ -1,0 +1,1 @@
+ALTER TABLE `products` ADD `fit_note` text;

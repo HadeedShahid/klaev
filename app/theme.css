@@ -12,6 +12,7 @@
   --color-hairline: var(--hairline);
   --color-destructive: var(--destructive);
   --color-tone-green: var(--tone-green);
+  --color-whatsapp: var(--whatsapp);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -53,6 +54,9 @@
   /* The one green: the success tick on an alert (a receipt received on the store, the Green Tick
      Rule) and the admin's Paid and Delivered tone. The admin's dark theme lightens it. */
   --tone-green: oklch(0.47 0.12 152);
+  /* WhatsApp's own green, for its logo on the product page's "Ask us on WhatsApp" row
+     (components/product/ask-on-whatsapp.tsx), and nowhere else. */
+  --whatsapp: #25d366;
   --border: oklch(0.87 0.0056 286);
   --hairline: oklch(0.925 0.003 286);
   --input: oklch(0.87 0.0056 286);

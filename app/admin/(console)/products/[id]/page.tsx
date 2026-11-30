@@ -99,6 +99,21 @@ export default async function ProductPage({ params }: PageProps<"/admin/products
               <Labelled id={field("tagline")} label="Tagline" hint="The short line under the title.">
                 <input id={field("tagline")} form={FORM} name="tagline" defaultValue={product.tagline ?? ""} className={adminField} />
               </Labelled>
+              <Labelled
+                id={field("fitNote")}
+                label="Fit note"
+                hint="Under the size buttons, in your words: the model's height and the size they wear, and how it fits. Leave it empty to show nothing."
+              >
+                <input
+                  id={field("fitNote")}
+                  form={FORM}
+                  name="fitNote"
+                  defaultValue={product.fitNote ?? ""}
+                  maxLength={200}
+                  placeholder={`Model is 5'11" and wears M.`}
+                  className={adminField}
+                />
+              </Labelled>
               <Labelled id={field("intro")} label="Description" hint="A blank line between paragraphs.">
                 <textarea
                   id={field("intro")}

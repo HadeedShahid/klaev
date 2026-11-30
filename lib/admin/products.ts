@@ -114,6 +114,8 @@ export async function createProduct(
 export type ProductInput = {
   title: string;
   tagline: string;
+  // Optional, so older callers (and tests) that predate it leave the note as it is.
+  fitNote?: string;
   colour: string;
   collectionHandle: string;
   status: ProductStatus;
@@ -137,6 +139,7 @@ export async function saveProduct(db: Db, id: number, input: ProductInput): Prom
     return fail("The compare-at price is the old, higher price. Leave it empty if the product isn't on sale.");
   }
   if (!(await collectionExists(db, input.collectionHandle))) return fail("Choose a collection.");
+  if ((input.fitNote ?? "").trim().length > 200) return fail("Keep the fit note to 200 characters; it sits under the sizes.");
   if (input.seoTitle.trim().length > 70) return fail("Keep the search title to 70 characters; search engines cut the rest.");
   if (input.seoDescription.trim().length > 320) return fail("Keep the search description to 320 characters.");
 
@@ -158,6 +161,7 @@ export async function saveProduct(db: Db, id: number, input: ProductInput): Prom
     .set({
       title,
       tagline: input.tagline.trim() || null,
+      ...(input.fitNote === undefined ? {} : { fitNote: input.fitNote.trim().replace(/\s+/g, " ") || null }),
       colour: input.colour.trim() || null,
       collectionHandle: input.collectionHandle,
       status: input.status,
@@ -264,4 +268,3 @@ export async function deleteImage(db: Db, imageId: number) {
   const [image] = await db.delete(productImages).where(eq(productImages.id, imageId)).returning();
   return image ?? null;
 }
-

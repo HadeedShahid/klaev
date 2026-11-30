@@ -42,6 +42,8 @@ export const products = sqliteTable(
     compareAtPrice: integer(),
     colour: text(),
     tagline: text(),
+    // A line under the size buttons, in the owner's words: the model's height and size worn, how it fits.
+    fitNote: text(),
     intro: text({ mode: "json" }).$type<string[]>().notNull().default([]),
     sections: text({ mode: "json" }).$type<ProductSection[]>().notNull().default([]),
     sizeGuide: text({ mode: "json" }).$type<SizeGuide>(),

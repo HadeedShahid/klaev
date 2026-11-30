@@ -42,6 +42,7 @@ export default async function CollectionPage({ params }: PageProps<"/collections
     notFound();
   }
   const ratings = await getRatings(collection.items);
+  const { intro } = collectionSeo(collection);
 
   const trail = [
     { name: "Home", href: "/" },
@@ -73,6 +74,9 @@ export default async function CollectionPage({ params }: PageProps<"/collections
             </li>
           ))}
         </ul>
+        {/* What the line is and costs, for search (data/search-listings.ts). After the jackets, so a phone opens on them. */}
+        {/* A price never breaks between "PKR" and its amount. */}
+        {intro ? <p className="max-w-2xl text-pretty text-muted-foreground">{intro.replaceAll("PKR ", "PKR ")}</p> : null}
       </div>
       <Breadcrumbs trail={trail} placement="bottom" />
     </>

@@ -6,3 +6,9 @@ export function formatPKR(amount: number) {
   }
   return `PKR ${grouping.format(amount)}`;
 }
+
+// A line's price inside a sentence: the one its jackets share, or "from" the lowest when they differ.
+export function linePrice(prices: number[]) {
+  const lowest = Math.min(...prices);
+  return `${prices.every((price) => price === lowest) ? "" : "from "}${formatPKR(lowest)}`;
+}

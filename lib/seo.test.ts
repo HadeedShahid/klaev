@@ -273,23 +273,49 @@ describe("the home page's search listing", () => {
 
 describe("collection search listings", () => {
   test("each collection has a title and description of search length, in the brand's words and with the real terms", () => {
+    // The dearest a line could plausibly cost, with "from": the longest its price can make a listing.
+    const items = [{ price: 199999 }, { price: 249999 }];
     for (const collection of [
-      { handle: "all", title: "All" },
-      { handle: "cropped-leather-jackets", title: "Men’s Cropped Leather Jackets" },
-      { handle: "leather-jackets", title: "Leather Jackets" },
-      { handle: "suede-jackets", title: "Suede Jackets" },
-      { handle: "field-jackets", title: "Field Jackets" },
+      { handle: "all", title: "All", items },
+      { handle: "cropped-leather-jackets", title: "Men’s Cropped Leather Jackets", items },
+      { handle: "leather-jackets", title: "Leather Jackets", items },
+      { handle: "suede-jackets", title: "Suede Jackets", items },
+      { handle: "field-jackets", title: "Field Jackets", items },
     ]) {
       const seo = collectionSeo(collection);
       expect(seo.title.length, collection.handle).toBeLessThanOrEqual(52);
       expect(seo.description.length, collection.handle).toBeLessThanOrEqual(170);
-      for (const text of [seo.title, seo.description]) {
+      for (const text of [seo.title, seo.description, seo.intro ?? ""]) {
         // Shopify's words, but delivery is only free with bank transfer.
-        expect(text, collection.handle).not.toMatch(/[–—]|free delivery(?! on bank transfer)|nationwide/i);
+        expect(text, collection.handle).not.toMatch(/[–—]|free delivery(?! on bank transfer)|nationwide|\{price\}/i);
       }
     }
-    expect(collectionSeo({ handle: "suede-jackets", title: "Suede Jackets" }).title).toBe("Men's Suede Leather Jackets Online in Pakistan");
-    // A collection added in the admin gets a plain listing from its own name.
-    expect(collectionSeo({ handle: "field-jackets", title: "Field Jackets" }).title).toBe("Field Jackets in Pakistan");
+    expect(collectionSeo({ handle: "suede-jackets", title: "Suede Jackets", items }).title).toBe("Men's Suede Leather Jackets Online in Pakistan");
+    // A collection added in the admin gets a plain listing from its own name, and no words on the page.
+    const added = collectionSeo({ handle: "field-jackets", title: "Field Jackets", items });
+    expect(added.title).toBe("Field Jackets in Pakistan");
+    expect(added.intro).toBeUndefined();
+  });
+
+  // Search Console, 3 months to 30 November 2026: people add "price in pakistan" to their jacket
+  // searches ("leather jacket price in pakistan", position 47; "suede jacket price in pakistan", 28),
+  // and neither page said a price. The price comes from the jackets on sale, so it can't go stale.
+  test("the lambskin and suede pages give their line's price, in search and on the page", () => {
+    const lambskin = collectionSeo({ handle: "leather-jackets", title: "Leather Jackets", items: [{ price: 14999 }, { price: 14999 }] });
+    expect(lambskin.description).toBe(
+      "Men's genuine leather jackets in soft full-grain lambskin, PKR 14,999 in Pakistan. No logos. Cash on delivery, or free delivery on bank transfer.",
+    );
+    expect(lambskin.intro).toContain("Price in Pakistan: PKR 14,999.");
+    const suede = collectionSeo({ handle: "suede-jackets", title: "Suede Jackets", items: [{ price: 18999 }] });
+    expect(suede.description).toBe(
+      "Men's suede jackets in genuine goatskin suede, PKR 18,999 in Pakistan. Matte and velvety. Cash on delivery, or free delivery on bank transfer.",
+    );
+    expect(suede.intro).toContain("Price in Pakistan: PKR 18,999.");
+    // Jackets at different prices: the lowest, said as a starting price.
+    expect(collectionSeo({ handle: "leather-jackets", title: "Leather Jackets", items: [{ price: 16999 }, { price: 14999 }] }).intro).toContain(
+      "Price in Pakistan: from PKR 14,999.",
+    );
+    // Within what a phone shows of a search result whole, as the home page's (150 characters).
+    for (const seo of [lambskin, suede]) expect(seo.description.length).toBeLessThanOrEqual(150);
   });
 });

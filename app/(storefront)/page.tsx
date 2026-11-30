@@ -135,7 +135,7 @@ export default async function HomePage() {
             title="Goatskin suede jacket."
             line="Matte and velvety, with more character than smooth leather."
             price={formatPKR(suede.price)}
-            action={{ label: "Shop suede", href: `/products/${suede.handle}` }}
+            action={{ label: "Shop suede", href: "/collections/suede-jackets" }}
             image={suede.images[0] && { ...suede.images[0], alt: suede.title }}
           />
         ) : null}

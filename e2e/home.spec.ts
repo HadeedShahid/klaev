@@ -116,7 +116,8 @@ test.describe("landing page", () => {
   test("points to the other jackets and to made-to-order", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("link", { name: "Shop lambskin" })).toHaveAttribute("href", "/collections/leather-jackets");
-    await expect(page.getByRole("link", { name: "Shop suede" })).toHaveAttribute("href", "/products/black-suede-jacket");
+    // To the suede collection, which searches for "suede jacket pakistan" can rank, not its one jacket.
+    await expect(page.getByRole("link", { name: "Shop suede" })).toHaveAttribute("href", "/collections/suede-jackets");
     // Each line's photo is named after its jacket, for image search.
     const lines = page.getByRole("region", { name: "More jackets" });
     await expect(lines.getByRole("img", { name: /Lambskin Leather Jacket$/ })).toBeVisible();

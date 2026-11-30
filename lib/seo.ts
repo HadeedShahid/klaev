@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
 
 import { writtenOn, type PageKind } from "@/data/pages";
-import { COLLECTION_LISTINGS, HOME_LISTING, type Listing } from "@/data/search-listings";
+import { COLLECTION_LISTINGS, HOME_LISTING, type CollectionListing } from "@/data/search-listings";
 
 import type { Product } from "./catalog";
 import { MEDIA_URL } from "./media";
-import { formatPKR } from "./money";
+import { formatPKR, linePrice } from "./money";
 import { STORE } from "./store";
 
 // What search engines and link previews are told about the store: schema.org data, the sitemap and
@@ -261,13 +261,15 @@ export function storeData(codDeliveryFee: number): { "@context": string; "@graph
   };
 }
 
-export function collectionSeo(collection: { handle: string; title: string }): Listing {
-  return (
-    COLLECTION_LISTINGS[collection.handle] ?? {
-      title: `${collection.title} in Pakistan`,
-      description: `${collection.title} from Klaev, cut from real leather and made in Pakistan. Pay cash on delivery or by bank transfer.`,
-    }
-  );
+// A collection's search listing and the words under its jackets, with the line's price filled in.
+export function collectionSeo(collection: { handle: string; title: string; items: Pick<Product, "price">[] }): CollectionListing {
+  const listing = COLLECTION_LISTINGS[collection.handle] ?? {
+    title: `${collection.title} in Pakistan`,
+    description: `${collection.title} from Klaev, cut from real leather and made in Pakistan. Pay cash on delivery or by bank transfer.`,
+  };
+  const price = linePrice(collection.items.map((item) => item.price));
+  const fill = (text: string) => text.replaceAll("{price}", price);
+  return { title: listing.title, description: fill(listing.description), ...(listing.intro ? { intro: fill(listing.intro) } : {}) };
 }
 
 type SitemapInput = {

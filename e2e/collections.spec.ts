@@ -7,6 +7,21 @@ test.describe("collections", () => {
     await expect(page.getByRole("main").getByRole("link", { name: /Cropped Sheepskin Leather Jacket/ })).toHaveCount(3);
   });
 
+  test("the lambskin and suede pages say what the line is and its price in Pakistan, after the jackets", async ({ page }) => {
+    for (const [path, price] of [
+      ["/collections/leather-jackets", "PKR 14,999"],
+      ["/collections/suede-jackets", "PKR 18,999"],
+    ]) {
+      await page.goto(path);
+      const intro = page.getByText(`Price in Pakistan: ${price}.`);
+      await expect(intro).toBeVisible();
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", new RegExp(`${price} in Pakistan`));
+      // The jackets come first, so a phone still opens on them.
+      const firstJacket = await page.getByRole("main").getByRole("listitem").first().boundingBox();
+      expect((await intro.boundingBox())!.y, path).toBeGreaterThan(firstJacket!.y);
+    }
+  });
+
   test("shop all lists every jacket and no belts", async ({ page }) => {
     await page.goto("/collections/all");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("All");

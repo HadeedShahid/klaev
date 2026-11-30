@@ -1,6 +1,14 @@
 import { describe, expect, test } from "vitest";
 
-import { formatPKR } from "./money";
+import { formatPKR, linePrice } from "./money";
+
+describe("linePrice", () => {
+  test("names the one price a line's jackets share, or the lowest when they differ", () => {
+    expect(linePrice([14999, 14999])).toBe("PKR 14,999");
+    expect(linePrice([18999])).toBe("PKR 18,999");
+    expect(linePrice([16999, 14999])).toBe("from PKR 14,999");
+  });
+});
 
 describe("formatPKR", () => {
   test("groups thousands and prefixes the currency", () => {

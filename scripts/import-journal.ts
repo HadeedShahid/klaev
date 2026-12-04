@@ -1,14 +1,12 @@
-import { execFile, execFileSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { promisify } from "node:util";
 
-import sharp from "sharp";
-
-import { MEDIA_FULL_WIDTH, MEDIA_URL, MEDIA_WIDTHS } from "../lib/media";
+import { MEDIA_URL } from "../lib/media";
 
 import { articleProblems, htmlToBody, JOURNAL_HANDLES, journalStatements, noDashes, pageArticle, policyFlags, type JournalArticle } from "./lib/journal-import";
+import { makeCopies, putAll } from "./lib/photos";
 import { literal, toFile } from "./lib/sql";
 
 // One-off, for cutover: carries the journal articles on Shopify (klaev.com/blogs/blog) to this store's
@@ -30,7 +28,6 @@ const OUT = path.join(".wrangler", "media");
 const SHOPIFY = "https://klaev.com/blogs/blog";
 // The deployed store, whose cached pages are told to render again after a remote apply.
 const SITE = process.env.SITE_URL ?? "https://klaev.hadeed-shahid08.workers.dev";
-const run = promisify(execFile);
 const wrangler = (args: string[]) => execFileSync("pnpm", ["exec", "wrangler", ...args], { stdio: "inherit" });
 
 type Saved = Omit<JournalArticle, "coverSrc" | "coverWidth" | "coverHeight"> & { source: string; coverFile: string; coverOriginal: string };
@@ -81,35 +78,6 @@ async function fetchArticles(force: boolean) {
   }
 }
 
-async function makeCopies(original: Buffer, key: string) {
-  const files: { key: string; file: string }[] = [];
-  const write = async (name: string, width: number) => {
-    const { data, info } = await sharp(original).rotate().resize({ width, withoutEnlargement: true }).webp({ quality: 80 }).toBuffer({ resolveWithObject: true });
-    const file = path.join(OUT, name);
-    mkdirSync(path.dirname(file), { recursive: true });
-    writeFileSync(file, data);
-    files.push({ key: name, file });
-    return info;
-  };
-  const full = await write(`${key}.webp`, MEDIA_FULL_WIDTH);
-  for (const width of MEDIA_WIDTHS) await write(`${key}-${width}.webp`, width);
-  return { full, files };
-}
-
-async function put({ key, file }: { key: string; file: string }, remote: boolean) {
-  const args = ["exec", "wrangler", "r2", "object", "put", `klaev-media/${key}`, "--file", file, remote ? "--remote" : "--local"];
-  args.push("--content-type", "image/webp", "--cache-control", "public, max-age=31536000, immutable");
-  for (let attempt = 1; ; attempt++) {
-    try {
-      await run("pnpm", args);
-      return;
-    } catch (error) {
-      if (attempt === 4) throw error;
-      await new Promise((resolve) => setTimeout(resolve, attempt * 2000));
-    }
-  }
-}
-
 // The deployed build's id, which OpenNext's tag cache puts in front of every tag.
 async function liveBuildId() {
   const html = await (await get(`${SITE}/blogs/blog`)).text();
@@ -125,7 +93,7 @@ async function apply(remote: boolean) {
     const saved: Saved = JSON.parse(readFileSync(jsonFile(handle), "utf8"));
     const original = readFileSync(saved.coverFile);
     const key = `journal/${handle}/${createHash("sha256").update(original).digest("hex").slice(0, 12)}`;
-    const { full, files } = await makeCopies(original, key);
+    const { full, files } = await makeCopies(original, key, OUT);
     uploads.push(...files);
     const article: JournalArticle = {
       handle,
@@ -146,14 +114,7 @@ async function apply(remote: boolean) {
     articles.push(article);
   }
 
-  // One upload per file: a few at a time on the real bucket (its API answers the odd one with a 500),
-  // one at a time locally, where Wrangler's local storage fails when several processes open it.
-  const queue = [...uploads];
-  await Promise.all(
-    Array.from({ length: remote ? 6 : 1 }, async () => {
-      for (let upload = queue.shift(); upload; upload = queue.shift()) await put(upload, remote);
-    }),
-  );
+  await putAll(uploads, remote);
   console.log(`Stored ${articles.length} covers (${uploads.length} files) in the ${remote ? "real" : "local"} klaev-media bucket.`);
 
   const statements = journalStatements(articles);

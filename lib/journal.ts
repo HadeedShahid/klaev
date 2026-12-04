@@ -118,6 +118,6 @@ export async function setCover(db: Db, id: number, cover: { src: string; width: 
 }
 
 export async function deletePost(db: Db, id: number) {
-  const [deleted] = await db.delete(posts).where(eq(posts.id, id)).returning({ coverSrc: posts.coverSrc });
+  const [deleted] = await db.delete(posts).where(eq(posts.id, id)).returning({ handle: posts.handle, coverSrc: posts.coverSrc, body: posts.body });
   return deleted ?? null;
 }

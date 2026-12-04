@@ -7,6 +7,8 @@ import { requireAdmin } from "@/lib/admin/auth";
 import { deletePhoto, storePhoto } from "@/lib/admin/media";
 import { getDb } from "@/lib/db";
 import { createPost, deletePost, getPost, savePost, setCover } from "@/lib/journal";
+import { pictureSources } from "@/lib/journal-body";
+import { MEDIA_URL } from "@/lib/media";
 import { refreshStore } from "@/lib/refresh-store";
 
 import type { ActionState } from "./admin";
@@ -70,6 +72,9 @@ export async function deletePostAction(_: ActionState, form: FormData): Promise<
   await requireAdmin();
   const deleted = await deletePost(await getDb(), Number(form.get("postId")));
   if (deleted?.coverSrc) await deletePhoto(deleted.coverSrc);
+  // Its own pictures go with it; a product photo it showed stays with the product.
+  const own = `${MEDIA_URL}/journal/${deleted?.handle}/`;
+  for (const src of pictureSources(deleted?.body ?? "")) if (src.startsWith(own)) await deletePhoto(src);
   await refreshStore();
   redirect("/admin/content/journal");
 }

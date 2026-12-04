@@ -2,7 +2,7 @@
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 
 import { createTestDb } from "./db/test-db";
-import { parseBody, readingMinutes } from "./journal-body";
+import { parseBody, pictureSources, readingMinutes } from "./journal-body";
 import { createPost, getPost, getPublishedPost, listPublished, savePost, type PostInput } from "./journal";
 
 let store: Awaited<ReturnType<typeof createTestDb>>;
@@ -34,6 +34,23 @@ describe("journal", () => {
     ]);
     expect(parseBody("<script>alert(1)</script>")).toEqual([{ kind: "paragraph", text: "<script>alert(1)</script>" }]);
     expect(readingMinutes("word ".repeat(700))).toBe(3);
+  });
+
+  test("a line ![words](photo) is a picture, but only of a stored photo", () => {
+    const photo = "https://media.klaev.com/journal/style/ab12cd34ef56.webp";
+    expect(parseBody(`Wear it open.\n![A black cropped jacket over a grey hoodie](${photo})\nOr closed.\n\n- One\n![Second](${photo})`)).toEqual([
+      { kind: "paragraph", text: "Wear it open." },
+      { kind: "picture", alt: "A black cropped jacket over a grey hoodie", src: photo },
+      { kind: "paragraph", text: "Or closed." },
+      { kind: "list", items: ["One"] },
+      { kind: "picture", alt: "Second", src: photo },
+    ]);
+    // Anywhere else, it stays words: no outside pictures, nothing that could run.
+    for (const line of ["![x](https://example.com/a.webp)", "![x](javascript:alert(1))", "![x](https://media.klaev.com/a.jpg)", `Look ![x](${photo})`]) {
+      expect(parseBody(line)).toEqual([{ kind: "paragraph", text: line }]);
+    }
+    expect(pictureSources(`![a](${photo})\n\nText\n\n![b](https://media.klaev.com/journal/style/0000.webp)`)).toEqual([photo, "https://media.klaev.com/journal/style/0000.webp"]);
+    expect(readingMinutes(`${"word ".repeat(220)}\n\n![${"many words ".repeat(300)}](${photo})`)).toBe(1);
   });
 
   test("a draft gets its address from the title; publishing needs a body; future dates wait", async () => {

@@ -653,7 +653,8 @@ test.describe("admin", () => {
     await expect(page).toHaveURL(/\/admin\/content\/journal\/\d+$/);
 
     await page.getByLabel("Summary").fill("Three habits that keep it soft.");
-    await page.getByLabel("Article").fill("Lambskin likes air.\n\n## Three habits\n- Hang it on a wide hanger.\n- Keep it dry.");
+    const photo = "https://media.klaev.com/products/dark-brown-cropped-sheepskin-leather-jacket/02814017fe4f.webp";
+    await page.getByLabel("Article").fill(`Lambskin likes air.\n\n![A jacket on a wide hanger](${photo})\n\n## Three habits\n- Hang it on a wide hanger.\n- Keep it dry.`);
     await page.getByLabel("Status").selectOption("published");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
@@ -665,6 +666,7 @@ test.describe("admin", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
     await expect(page.getByRole("heading", { name: "Three habits", level: 2 })).toBeVisible();
     await expect(page.getByRole("listitem").filter({ hasText: "Hang it on a wide hanger." })).toBeVisible();
+    await expect(page.getByRole("img", { name: "A jacket on a wide hanger" })).toBeVisible();
 
     await page.goBack();
     await page.goto("/admin/content/journal");

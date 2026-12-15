@@ -22,14 +22,14 @@ export function SiteHeader() {
             Shop
           </Link>
           {/* The Leather tag (`.leather-tag` in app/store.css): the 44px link holds a 32px pill with 11px
-              inside (9px below 375px). Its left room sets the gap after "Shop": 18px from 390px wide
+              inside (10px below 390px, 8px below 375px, so Android's wider text still clears the K). Its left room sets the gap after "Shop": 18px from 390px wide
               (20px from tablets up), 14px from 375px and 10px below, the most those phones can spare
               while the pill keeps 8px clear of the wordmark's K. The focus ring sits on the pill. */}
           <Link
             href={CUSTOM.path}
             className="group flex h-11 items-center pr-0.5 pl-1 text-sm focus-visible:outline-none max-[374px]:pr-0 max-[374px]:pl-0.5 min-[390px]:pl-2"
           >
-            <span className="leather-tag relative flex h-8 items-center rounded-full px-[11px] font-semibold whitespace-nowrap transition-[filter] group-hover:brightness-110 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring group-active:translate-y-px max-[374px]:px-[9px]">
+            <span className="leather-tag relative flex h-8 items-center rounded-full px-[11px] font-semibold whitespace-nowrap transition-[filter] group-hover:brightness-110 group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring group-active:translate-y-px max-[389px]:px-[10px] max-[374px]:px-[8px]">
               <svg aria-hidden="true" className="leather-tag-stitch">
                 <rect width="100%" height="100%" ry="50%" />
               </svg>

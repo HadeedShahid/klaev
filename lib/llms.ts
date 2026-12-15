@@ -2,6 +2,7 @@ import type { CollectionWithItems, Product } from "./catalog";
 import { formatPKR } from "./money";
 import type { CodTerms } from "./payment";
 import { sizeMeasurement } from "./sizing";
+import { CUSTOM, CUSTOM_DESIGNS, customLink, RIDING_NAMES } from "./custom";
 import { instagramProfileLink, STORE, whatsappLink } from "./store";
 
 // What AI tools read about the store, as plain text from the live catalog and pages (the routes in
@@ -89,6 +90,10 @@ export function llmsTxt(facts: StoreFacts) {
     "## Collections",
     "",
     ...collectionLines(facts),
+    "",
+    "## Custom jackets",
+    "",
+    `- [Custom jackets](${url(CUSTOM.path)}): made to measure in any style. Sheepskin and lambskin from ${formatPKR(CUSTOM.leatherFrom)}, suede from ${formatPKR(CUSTOM.suedeFrom)}. Designed and agreed on WhatsApp, paid in advance.`,
     "",
     "## Help",
     "",
@@ -193,6 +198,20 @@ export function llmsFullTxt(facts: StoreFacts) {
     ...collectionLines(facts),
     "",
     ...buying.flatMap(page),
+    "## Custom jackets",
+    "",
+    url(CUSTOM.path),
+    "",
+    "Any style, made to the buyer's measurements. There is no order on the site: the design, leather and price are agreed on WhatsApp.",
+    "",
+    `- Sheepskin and lambskin from ${formatPKR(CUSTOM.leatherFrom)}, goatskin suede from ${formatPKR(CUSTOM.suedeFrom)}.`,
+    `- Riding jackets too: ${new Intl.ListFormat("en-GB").format(RIDING_NAMES)}, padded at the shoulders, elbows and back.`,
+    `- Designs to start from: ${new Intl.ListFormat("en-GB").format(CUSTOM_DESIGNS.map((design) => design.name))}.`,
+    "- Paid in advance, by bank transfer, once the design and price are agreed. Not sent cash on delivery.",
+    `- Made in about ${CUSTOM.makingTime}, then delivered anywhere in Pakistan.`,
+    "- Cut to measure, so not exchanged for another size.",
+    `- Start: ${customLink()}`,
+    "",
     "## Questions and answers",
     "",
     ...facts.faq.flatMap((item) => [`### ${item.question}`, "", item.answer, ""]),
@@ -226,6 +245,7 @@ export function agentsMd(facts: StoreFacts) {
     `- Every jacket on sale, with its price and the sizes in stock, is in ${url("/llms.txt")}, and in full in ${url("/llms-full.txt")}. On the site, they're all at ${url("/collections/all")}.`,
     "- Each jacket page's structured data (schema.org ProductGroup) gives each size its price and whether it's in stock. A sold-out size can't be chosen.",
     `- Check the size against the jacket's measurements on its page or the size chart (${url("/pages/jackets-size-chart")}). If the person's chest measurement isn't known, ask for it rather than guessing.`,
+    `- A jacket made to measure, in a style or colour the store doesn't sell, isn't ordered on the site: send the person to ${url(CUSTOM.path)}, where it's agreed on WhatsApp and paid in advance.`,
     "",
     "## Placing an order",
     "",

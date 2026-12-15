@@ -26,6 +26,7 @@ test.describe("search engines", () => {
       "/pages/about",
       "/pages/contact",
       "/pages/jackets-size-chart",
+      "/custom-leather-jackets",
       "/policies/refund-policy",
       "/policies/privacy-policy",
       "/blogs/blog",
@@ -44,6 +45,7 @@ test.describe("search engines", () => {
     const text = await index.text();
     expect(text).toMatch(/^# Klaev\n\n> /);
     expect(text).toContain("- [Dark Brown Cropped Sheepskin Leather Jacket](https://klaev.com/products/dark-brown-cropped-sheepskin-leather-jacket): PKR 17,999.");
+    expect(text).toContain("- [Custom jackets](https://klaev.com/custom-leather-jackets): made to measure in any style.");
     // Belts are drafts: nothing hidden is listed.
     expect(text).not.toContain("belt](");
 
@@ -179,6 +181,63 @@ test.describe("search engines", () => {
 
     await page.goto("/collections/suede-jackets");
     expect((await preview()).url).toMatch(/\/products\/black-suede-jacket\/[0-9a-f]{12}-1200\.webp$/);
+  });
+
+  test("the custom jackets page tells search and a shared link what it offers, in data that parses", async ({ page, request }) => {
+    const canonical = "https://klaev.com/custom-leather-jackets";
+    await page.goto("/custom-leather-jackets");
+    const meta = (selector: string) => page.locator(selector).first().getAttribute("content");
+    await expect(page).toHaveTitle("Custom Leather Jackets in Pakistan | Klaev");
+    expect(await meta('meta[name="description"]')).toBe(
+      "Custom leather jackets cut to your measurements. Sheepskin and lambskin from PKR 30,000, suede from PKR 40,000. Send a photo on WhatsApp to start.",
+    );
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical);
+    expect(await meta('meta[property="og:url"]')).toBe(canonical);
+    expect(await meta('meta[property="og:title"]')).toBe("Custom Leather Jackets in Pakistan | Klaev");
+
+    // WhatsApp shows the cutting table: a JPEG at 1200 by 630, under the 300 KB it drops a preview over.
+    expect(await meta('meta[property="og:image"]')).toBe("https://klaev.com/og/custom.jpg");
+    expect([await meta('meta[property="og:image:width"]'), await meta('meta[property="og:image:height"]')]).toEqual(["1200", "630"]);
+    expect(await meta('meta[name="twitter:card"]')).toBe("summary_large_image");
+    expect(await meta('meta[name="twitter:image"]')).toBe("https://klaev.com/og/custom.jpg");
+    const picture = await request.get("/og/custom.jpg");
+    expect(picture.headers()["content-type"]).toBe("image/jpeg");
+    expect((await picture.body()).length).toBeLessThan(300_000);
+
+    // Every block parses, and each has what search needs of it.
+    const blocks = await structuredData(page);
+    const ofType = (type: string) => blocks.filter((block) => block["@type"] === type);
+    expect(blocks.map((block) => block["@type"]).sort()).toEqual(["BreadcrumbList", "FAQPage", "Organization", "Service"]);
+    const [organization] = ofType("Organization");
+    const [faq] = ofType("FAQPage");
+    expect(faq.mainEntity.length).toBeGreaterThan(0);
+    for (const question of faq.mainEntity) {
+      expect(question["@type"]).toBe("Question");
+      expect(question.name).toBeTruthy();
+      expect(question.acceptedAnswer.text).toBeTruthy();
+      // Only questions the page shows.
+      await expect(page.getByText(question.name, { exact: true })).toBeAttached();
+    }
+    const [breadcrumbs] = ofType("BreadcrumbList");
+    expect(breadcrumbs.itemListElement).toEqual([
+      { "@type": "ListItem", position: 1, name: "Home", item: "https://klaev.com/" },
+      { "@type": "ListItem", position: 2, name: "Custom leather jackets", item: canonical },
+    ]);
+    const [service] = ofType("Service");
+    expect(service).toMatchObject({
+      serviceType: "Custom leather jackets",
+      url: canonical,
+      image: "https://klaev.com/og/custom.jpg",
+      provider: { "@id": organization["@id"] },
+      areaServed: { "@type": "Country", name: "Pakistan" },
+    });
+    expect(service.offers.map((offer: { priceSpecification: { minPrice: number; priceCurrency: string } }) => offer.priceSpecification)).toEqual([
+      { "@type": "PriceSpecification", minPrice: 30000, priceCurrency: "PKR" },
+      { "@type": "PriceSpecification", minPrice: 40000, priceCurrency: "PKR" },
+    ]);
+    // Made to order, so no product or merchant listing, and no rating without reviews of custom work.
+    const json = JSON.stringify(blocks);
+    expect(json).not.toMatch(/"Product"|"AggregateRating"|"Review"/);
   });
 
   test("the browser tab, the home screen and Google show the Klaev icon", async ({ page, request }) => {

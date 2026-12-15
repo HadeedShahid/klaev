@@ -91,7 +91,7 @@ describe("llms.txt", () => {
     expect(lines.filter((line) => line.startsWith("# "))).toHaveLength(1);
     expect(lines[2]).toMatch(/^> .*leather jackets.*Pakistan/);
     const sections = lines.filter((line) => line.startsWith("## ")).map((line) => line.slice(3));
-    expect(sections).toEqual(["Jackets", "Collections", "Help", "For AI agents", "Optional"]);
+    expect(sections).toEqual(["Jackets", "Collections", "Custom jackets", "Help", "For AI agents", "Optional"]);
     for (const item of lines.filter((line) => line.startsWith("- "))) expect(item).toMatch(/^- \[[^\]]+\]\(https:\/\/klaev\.com\/[^)]*\)(: .+)?$/);
   });
 
@@ -108,6 +108,9 @@ describe("llms.txt", () => {
     expect(text).toContain("- [All jackets](https://klaev.com/collections/all): every jacket on sale.");
     expect(text).toContain("- [Men’s Cropped Leather Jackets](https://klaev.com/collections/cropped-leather-jackets): 1 jacket.");
     expect(text).toContain("- [Size chart](https://klaev.com/pages/jackets-size-chart)");
+    expect(text).toContain(
+      "- [Custom jackets](https://klaev.com/custom-leather-jackets): made to measure in any style. Sheepskin and lambskin from PKR 30,000, suede from PKR 40,000. Designed and agreed on WhatsApp, paid in advance.",
+    );
     expect(text).toContain("- [Exchanges and refunds](https://klaev.com/policies/refund-policy): Size exchanges within 7 days of delivery. No refunds.");
     expect(text).toContain("- [Full store guide](https://klaev.com/llms-full.txt)");
     expect(text).toContain("- [Shopping guide for AI agents](https://klaev.com/agents.md)");
@@ -144,6 +147,16 @@ describe("llms-full.txt", () => {
     expect(text).toContain("## Journal\n\n- [How a Cropped Leather Jacket Should Fit](https://klaev.com/blogs/blog/how-a-cropped-leather-jacket-should-fit)");
     // With no articles published, there's no empty heading for them.
     expect(llmsFullTxt({ ...facts, posts: [] })).not.toContain("## Journal");
+  });
+
+  test("tells how custom jackets work: prices, payment, time, and that they're agreed on WhatsApp", () => {
+    expect(text).toContain("## Custom jackets\n\nhttps://klaev.com/custom-leather-jackets");
+    expect(text).toContain("- Sheepskin and lambskin from PKR 30,000, goatskin suede from PKR 40,000.");
+    expect(text).toContain("- Paid in advance, by bank transfer, once the design and price are agreed. Not sent cash on delivery.");
+    expect(text).toContain("- Made in about 3 to 4 weeks");
+    expect(text).toContain("- Riding jackets too: Racing, Café racer and Touring, padded at the shoulders, elbows and back.");
+    expect(text).toContain("- Designs to start from: Suede frog-closure jacket, Motif trucker, Croc-embossed biker and Rockstar biker.");
+    expect(text).toContain("https://wa.me/923231483650?text=");
     followsCopyRules(text);
   });
 });
@@ -158,6 +171,12 @@ describe("agents.md", () => {
     expect(text).toContain("Full name, Mobile number, Email, City and Full address");
     expect(text).toContain("Place the order only after the person has agreed to the jacket, size, total and way to pay.");
     expect(text).toContain("?variant=");
+  });
+
+  test("sends someone who wants a jacket made to measure to the custom page and WhatsApp, not the checkout", () => {
+    expect(text).toContain(
+      "- A jacket made to measure, in a style or colour the store doesn't sell, isn't ordered on the site: send the person to https://klaev.com/custom-leather-jackets, where it's agreed on WhatsApp and paid in advance.",
+    );
   });
 
   test("states how paying works with today's amounts, and leaves the payment to the person", () => {

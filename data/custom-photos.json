@@ -1,0 +1,162 @@
+{
+  "table-phone": {
+    "src": "https://media.klaev.com/custom/835ae959d9d0.webp",
+    "width": 1512,
+    "height": 2888
+  },
+  "table-desktop": {
+    "src": "https://media.klaev.com/custom/73f01df11eee.webp",
+    "width": 2560,
+    "height": 1630
+  },
+  "style-biker": {
+    "src": "https://media.klaev.com/custom/bf71fb6bd810.webp",
+    "width": 1728,
+    "height": 2304
+  },
+  "style-bomber": {
+    "src": "https://media.klaev.com/custom/8d9eff0959c1.webp",
+    "width": 1728,
+    "height": 2304
+  },
+  "style-trucker": {
+    "src": "https://media.klaev.com/custom/e1bcfe52aceb.webp",
+    "width": 1728,
+    "height": 2304
+  },
+  "style-car-coat": {
+    "src": "https://media.klaev.com/custom/4f4ca336cdb6.webp",
+    "width": 1728,
+    "height": 2304
+  },
+  "style-suede-overshirt": {
+    "src": "https://media.klaev.com/custom/2227dbfe61d1.webp",
+    "width": 1728,
+    "height": 2304
+  },
+  "style-racing": {
+    "src": "https://media.klaev.com/custom/852cc8ea34e8.webp",
+    "width": 864,
+    "height": 1152
+  },
+  "racing-side": {
+    "src": "https://media.klaev.com/custom/6fc102b73d09.webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "racing-sliders": {
+    "src": "https://media.klaev.com/custom/64a694d82b7f.webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "racing-lining": {
+    "src": "https://media.klaev.com/custom/09f1387a6339.webp",
+    "width": 2048,
+    "height": 2048
+  },
+  "style-cafe-racer": {
+    "src": "https://media.klaev.com/custom/0dc88c6e4cd9.webp",
+    "width": 1728,
+    "height": 2304
+  },
+  "style-touring": {
+    "src": "https://media.klaev.com/custom/bb2dfae38739.webp",
+    "width": 1728,
+    "height": 2304
+  },
+  "style-aviator": {
+    "src": "https://media.klaev.com/custom/f8b5830852a9.webp",
+    "width": 1728,
+    "height": 2304
+  },
+  "design-suede": {
+    "src": "https://media.klaev.com/custom/6d044f2e5713.webp",
+    "width": 864,
+    "height": 1152
+  },
+  "design-suede-closures": {
+    "src": "https://media.klaev.com/custom/15a018915870.webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "design-suede-sleeve": {
+    "src": "https://media.klaev.com/custom/67bb3fa5f29b.webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "design-croc": {
+    "src": "https://media.klaev.com/custom/29b482e64fca.webp",
+    "width": 864,
+    "height": 1152
+  },
+  "design-croc-collar": {
+    "src": "https://media.klaev.com/custom/94535b3aca80.webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "design-croc-hem": {
+    "src": "https://media.klaev.com/custom/456acf30aeb2.webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "design-trucker": {
+    "src": "https://media.klaev.com/custom/4939dcf78f84.webp",
+    "width": 864,
+    "height": 1152
+  },
+  "design-trucker-motif": {
+    "src": "https://media.klaev.com/custom/eada3b51be6e.webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "design-trucker-yoke": {
+    "src": "https://media.klaev.com/custom/4da39abd76a5.webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "design-rockstar": {
+    "src": "https://media.klaev.com/custom/db2bb1d51165.webp",
+    "width": 864,
+    "height": 1152
+  },
+  "design-rockstar-piece": {
+    "src": "https://media.klaev.com/custom/3905362d9a7c.webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "design-rockstar-studs": {
+    "src": "https://media.klaev.com/custom/268ef1b51142.webp",
+    "width": 1024,
+    "height": 1024
+  },
+  "detail-hardware": {
+    "src": "https://media.klaev.com/custom/55106e54d0e8.webp",
+    "width": 2048,
+    "height": 2048
+  },
+  "detail-lining": {
+    "src": "https://media.klaev.com/custom/1e099d31fca0.webp",
+    "width": 2048,
+    "height": 2048
+  },
+  "detail-collar": {
+    "src": "https://media.klaev.com/custom/f1b9af2ccb3b.webp",
+    "width": 2048,
+    "height": 2048
+  },
+  "measure-flat": {
+    "src": "https://media.klaev.com/custom/064cedb36dde.webp",
+    "width": 1728,
+    "height": 2304
+  },
+  "leather-lambskin": {
+    "src": "https://media.klaev.com/custom/2f7efbfcb180.webp",
+    "width": 1728,
+    "height": 2304
+  },
+  "leather-suede": {
+    "src": "https://media.klaev.com/custom/76351505065d.webp",
+    "width": 1728,
+    "height": 2304
+  }
+}

@@ -12,6 +12,7 @@ colors:
   outline-grey: "oklch(0.87 0.0056 286)"
   hairline: "oklch(0.925 0.003 286)"
   signal-red: "oklch(0.55 0.2 27)"
+  graphite: "oklch(0.38 0.006 286)"
 typography:
   hero:
     fontFamily: "Geist, system-ui, sans-serif"
@@ -203,9 +204,22 @@ components:
     height: "48px"
   header-wide:
     height: "52px"
+  header-nav-link:
+    textColor: "{colors.ink}"
+    typography: "{typography.small}"
+    rounded: "{rounded.full}"
+    padding: "0 10px"
+    height: "44px"
   header-shop-hover:
     backgroundColor: "{colors.press-grey}"
     rounded: "{rounded.full}"
+  header-custom-tag:
+    backgroundColor: "linear-gradient(110deg, {colors.ink}, {colors.graphite}, {colors.ink})"
+    textColor: "#ffffff"
+    typography: "{typography.small}"
+    rounded: "{rounded.full}"
+    padding: "0 11px"
+    height: "32px"
   breadcrumbs:
     textColor: "{colors.quiet-grey}"
     typography: "{typography.small}"
@@ -282,6 +296,33 @@ components:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     padding: "12px 20px"
+  start-bar:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    typography: "{typography.small}"
+    padding: "12px 20px"
+  button-primary-glyph:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper-on-ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.full}"
+    padding: "0 24px"
+    height: "48px"
+  photo-tile:
+    backgroundColor: "{colors.panel-grey}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.2xl}"
+    width: "100%"
+  rail-card-image:
+    backgroundColor: "{colors.panel-grey}"
+    rounded: "{rounded.2xl}"
+    width: "78%"
+  steps-panel:
+    backgroundColor: "{colors.panel-grey}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.2xl}"
+    padding: "0 20px"
+    width: "28rem"
   admin-sidebar:
     backgroundColor: "{colors.panel-grey}"
     textColor: "{colors.ink}"
@@ -604,7 +645,7 @@ The interface earns trust with exact information rather than decoration. Money i
 - Black pill for the one primary action per view.
 - Rounded panels and selection cards; hairlines rule lists and seat fixed bars.
 - No shadows. Depth comes from grey panels against white; glass is reserved for the header and the hero colour picker.
-- Motion serves navigation and state, never ornament.
+- Motion serves navigation and state, never ornament. The one exception is the header's Custom link, the Leather Tag (see Navigation).
 - The admin is an operations console in the same materials: Panel Grey sidebar, Paper sheet, ringed cards, one black primary per view. It alone adds colour, and only to say what state something is in.
 
 ## Colors
@@ -612,16 +653,17 @@ The interface earns trust with exact information rather than decoration. Money i
 A neutral, faintly cool grey family (hue 286, near-zero chroma) around a pure white ground; the leather supplies the colour.
 
 ### Primary
-- **Ink** (oklch 0.218 0.004 286): all text, the primary pill action, the selected size outline, the selected hero swatch ring, the active gallery segment, the cart count, focus rings and text selection. At reduced strength it draws the glass edges (8%: the header rule and the colour picker's outline), the resting swatch ring (10%) and the cart drawer's dimmer over the page (30%). It is the only "accent" in the system.
+- **Ink** (oklch 0.218 0.004 286): all text, the primary pill action, the selected size outline, the selected hero swatch ring, the active gallery segment, the cart count, focus rings and text selection. At reduced strength it draws the glass edges (8%: the header rule and the colour picker's outline), the resting swatch ring (10%) and the cart drawer's dimmer over the page (30%). At 80% it is the lead line set on a photo's plain wall (the Photo Words Rule). With Graphite it is the black leather of the Leather Tag on the header's Custom link. It is the only "accent" in the system.
 
 ### Neutral
-- **Paper** (oklch 1 0 0): page ground, sticky buy bar, size cards at rest, the cart drawer and the photo viewer (whose backdrop is solid Paper too). At 78% behind a blur it is the glass of the header and the hero colour picker.
+- **Paper** (oklch 1 0 0): page ground, the fixed bottom bars (buy, checkout, Start on WhatsApp), size cards at rest, the cart drawer and the photo viewer (whose backdrop is solid Paper too). At 78% behind a blur it is the glass of the header and the hero colour picker.
 - **Paper on Ink** (oklch 0.99 0 0): label colour on the black pill.
 - **Panel Grey** (oklch 0.97 0.0016 286): payment panel, size guide, empty cart, footer ground, photo placeholder behind every image, the photo viewer's round arrow buttons, disabled size cards and disabled pill.
 - **Quiet Grey** (oklch 0.52 0.008 286): the one secondary text colour: taglines, measurements, payment row labels, reading copy in details, breadcrumb links.
+- **Graphite** (oklch 0.38 0.006 286): the soft highlight that drifts across the Leather Tag on the header's Custom link, between Ink at either end, like light over a black jacket. Nowhere else.
 - **Press Grey** (oklch 0.95 0.002 286): hover wash behind round icon buttons (cart, remove, close, viewer arrows) and the bubble behind the header's Shop link on hover.
 - **Outline Grey** (oklch 0.87 0.0056 286): resting outline of size cards; header rule of the size table.
-- **Hairline** (oklch 0.925 0.003 286): dividers between list rows (payment options, details accordion, cart lines, size table rows), the rules under the cart drawer's title and above its totals, above the sticky buy bar, above the phone breadcrumbs and above the footer. The glass header is seated by Ink at 8% instead, which reads the same on white and holds over a photo.
+- **Hairline** (oklch 0.925 0.003 286): dividers between list rows (payment options, details accordion, cart lines, size table rows), the rules under the cart drawer's title and above its totals, above the fixed bottom bars, above the phone breadcrumbs and above the footer. The glass header is seated by Ink at 8% instead, which reads the same on white and holds over a photo.
 
 ### Tertiary
 - **Signal Red** (oklch 0.55 0.2 27): validation and failure messages only: the size prompt error, a checkout field's error line, the payment choice error. Either a line of text, or the icon of an error Alert (a failed receipt upload, an order the stock can't fill), whose words stay Ink. Never a border or fill. Never decorative.
@@ -660,11 +702,15 @@ Dark is the same cool near-neutral family (hue 286) with the steps turned over, 
 Printed documents leave the screen palette behind: black text on white paper, no fills. Secondary text (contact line, dates, SKUs, the terms) is one grey, Tailwind's neutral 600; rules are black (under the document's head, under the table head, above the total) or neutral 300 (between rows, around a note, above the terms).
 
 ### Named Rules
-**The Leather Is the Colour Rule.** The interface carries no hue. Warmth on screen comes from the product photographs alone; no brand tint, gradient or coloured badge is added. Even a colour swatch is cut from the leather photo, never painted. Two exceptions, by the owner's choice (2 November 2026), both on an Alert's icon alone: the Green Tick Rule and the red CircleAlert of the Red Line Rule. The Restock Notice (owner's choice, 5 November 2026) is the one gradient: a charcoal-to-black sheen of Ink, not a hue.
+**The Leather Is the Colour Rule.** The interface carries no hue. Warmth on screen comes from the product photographs alone; no brand tint, gradient or coloured badge is added. Even a colour swatch is cut from the leather photo, never painted. Two exceptions, by the owner's choice (2 November 2026), both on an Alert's icon alone: the Green Tick Rule and the red CircleAlert of the Red Line Rule. The Restock Notice (owner's choice, 5 November 2026) is a charcoal-to-black sheen of Ink, not a hue. The Leather Tag on the header's Custom link is the same kind of gradient: Ink to Graphite and back, no hue (the Leather Tag Rule).
+
+**The Leather Tag Rule.** The header's Custom link is a black leather tag with a white running stitch, by the owner's choice (14 December 2026). It was first built in a bright Sunset gradient, which the owner found "too pop" and "off brand", and changed to black leather with white thread the same day. It stays in the monochrome palette, Ink to Graphite and back, so Ink is still the only accent. It is the one deliberate exception to motion that serves navigation and state, never ornament: its highlight drifts and its stitch runs. Nothing else on the storefront moves for its own sake. Under reduced motion it holds still. The exact values are under Navigation.
 
 **The Green Tick Rule.** A payment screenshot that landed gets a check in the admin's Green (`--tone-green`), on the icon alone and always beside words: "Receipt received." at the top of the order page and "Screenshot uploaded." under the upload button. Nothing else on the storefront is green.
 
-**The One Grey Voice Rule.** Secondary text uses Quiet Grey and nothing else. Hierarchy below that comes from size and weight, not from more greys.
+**The One Grey Voice Rule.** Secondary text uses Quiet Grey and nothing else. Hierarchy below that comes from size and weight, not from more greys. The one exception is words on a photograph, under the Photo Words Rule.
+
+**The Photo Words Rule.** Words set on a photo sit on its plain wall, never on the leather. The heading is Ink; the lead line is Ink at 80%, not Quiet Grey (which falls under 4.5:1 on a pale grey wall), and must measure 4.5:1 or better against the darkest wall pixel behind it at every crop. The home Custom tile's cutting-table wall measures about 5.3:1 at the phone crop and 5.5:1 at the wide one. A figure inside the line (the price) steps up to 500 Ink. Choose or crop the photo for the plain wall; never add a scrim, gradient or text shadow to make words read.
 
 **The Red Line Rule.** Red belongs to the error line and the error Alert's icon alone. An invalid field keeps its Outline Grey border and white ground; the Small Signal Red line beneath it says what to fix, and the first invalid field takes focus. An error that belongs to the whole form, not one field, is an Alert: grey panel, Ink words, a Signal Red CircleAlert, the Green Tick Rule's twin (owner's choice, 2 November 2026).
 
@@ -677,13 +723,13 @@ Printed documents leave the screen palette behind: black text on white paper, no
 **Character:** One neo-grotesque throughout, set large and tight for names and plain for everything else. Clarity over personality; the voice comes from the words.
 
 ### Hierarchy
-- **Hero** (600, 2.5rem rising to 3.75rem at 768px, line-height 1.05, tracking -0.025em, balanced wrap): the landing page headline only, one per page.
-- **Title** (600, 2rem rising to 3rem at 768px, line-height 1.1, tracking -0.025em, balanced wrap): landing story section headlines ("Cut to the waist.", "Made to measure."). The same 2rem size, weight and tracking is the page title on the collection, cart, checkout, order, not-found and refresh (`app/(storefront)/error.tsx`) pages, which hold at 2rem on desktop and set line-height 1.25 (the order title balances its wrap).
+- **Hero** (600, 2.5rem rising to 3.75rem at 768px, line-height 1.05, tracking -0.025em, balanced wrap): the landing page headline and the custom jackets page's "Custom leather jackets.", one per page.
+- **Title** (600, 2rem rising to 3rem at 768px, line-height 1.1, tracking -0.025em, balanced wrap): landing story section headlines ("Cut to the waist.", the Custom tile's "Custom leather jackets.") and the custom jackets page's chapter headings ("Any style.", "How it works."). The same 2rem size, weight and tracking is the page title on the collection, cart, checkout, order, not-found and refresh (`app/(storefront)/error.tsx`) pages, which hold at 2rem on desktop and set line-height 1.25 (the order title balances its wrap).
 - **Display** (600, 1.75rem rising to 2.25rem at 768px, line-height 1.15, tracking -0.025em, balanced wrap): the product name. Landing sub-section headings (the colour cards row, the FAQ, the line tiles) use the same size at line-height 1.25; the line tiles hold at 1.75rem.
 - **Headline** (600, 1.25rem, tracking -0.025em): section headings such as "More from Klaev" and collection names; the checkout section legends ("Contact", "Delivery", "How you pay") and the order page sections ("Where to send it", "Your order", "Delivering to"); the cart drawer's "Cart" title.
 - **Price** (500, 1.25rem, tabular): the product price directly under the name. The sticky bar repeats it at 0.875rem semibold.
 - **Body** (400, 1rem, 1.5): default text and taglines.
-- **Lead** (400, 1.125rem, Quiet Grey, balanced wrap): the supporting line under a Hero or Title; the hero line rises to 1.25rem at 768px. On the order page the Lead is two lines: a first line in 500 Ink stating the one thing to know, then the explanation in Quiet Grey.
+- **Lead** (400, 1.125rem, Quiet Grey, balanced wrap): the supporting line under a Hero or Title; the hero line rises to 1.25rem at 768px. On a photo the Lead turns Ink at 80% (the Photo Words Rule). On the order page the Lead is two lines: a first line in 500 Ink stating the one thing to know, then the explanation in Quiet Grey.
 - **Body Reading** (400, 0.9375rem, line-height 1.625, Quiet Grey): product description and accordion content.
 - **Label** (500, 0.9375rem): step labels ("Size", "How you pay"), field labels, primary pill text, product card and order line titles, accordion summaries (at 1rem).
 - **Small** (400 or 500, 0.875rem): payment rows, assurances, nav, breadcrumbs, the colour picker's name, the photo viewer's counter, size guide.
@@ -722,11 +768,11 @@ From 768px breadcrumbs lead the product and collection pages, top left, 24px bel
 
 Rhythm: 8px inside grids, 12px between a label and its control, 16px inside panels, 32px between blocks, 64px before a new page section. On phones the product and collection pages close on their breadcrumbs, which sit directly on the footer rule. The fixed buy bar respects the safe-area inset; the room it covers is held by the footer, not the page (below).
 
-The landing page is a single centred column of sections. Text blocks are centred and capped narrower than the photos (42rem for headline and copy, 48rem for the hero text, 48rem for the FAQ); photos run to the 72rem container. Sections open with 64px of top space on phones and 112px from 768px (the colour cards row 48px and 64px, the line tiles 80px and 112px). Inside a section, headline and copy sit 12px apart and the photo or proof 24px below. The hero's main photo is the one full-bleed image outside the product gallery, on phones only; from 768px the hero becomes a mosaic inside the 72rem container (see Landing Hero). The two line tiles stack on phones and sit side by side from 768px with a 12px gap.
+The landing page is a single centred column of sections. Text blocks are centred and capped narrower than the photos (42rem for headline and copy, 48rem for the hero text, 48rem for the FAQ); photos run to the 72rem container. Sections open with 64px of top space on phones and 112px from 768px (the colour cards row 48px and 64px, the line tiles 80px and 112px). Inside a section, headline and copy sit 12px apart and the photo or proof 24px below. On phones two photos run full bleed outside the product gallery: the hero's main photo and, near the end, the Custom tile (80px above it on phones, 112px from 768px); from 768px the hero becomes a mosaic and the tile a rounded 16:9, both inside the 72rem container (see Landing Hero and Photo Tile). The two line tiles stack on phones and sit side by side from 768px with a 12px gap.
 
 The checkout and order pages are one 36rem column (20px gutter, 32px from 768px), 32px below the header. Checkout groups its fields in sections 40px apart, 16px between fields inside a section, 6px between a label, its control and its hint or error line. The order page separates its sections by 40px. Checkout keeps 64px of bottom padding at every width; on phones the footer holds the fixed checkout bar's room, and from 768px the bar joins the column.
 
-The sticky header (48px on phones, 52px from 768px) sets a 4.5rem scroll padding at the top of the document, and any phone page carrying a fixed bottom bar (Add to cart, Place order, each marked `data-fixed-bar`) sets 7rem of scroll padding at the bottom, so a field focused by keyboard or by script never lands under the header or the bar. The same mark gives the footer a 7rem reserve below its last line, so such a page ends on the footer rather than on an empty strip above it. In-page links (the hero's "See the colours") scroll smoothly unless reduced motion is asked for.
+The sticky header (48px on phones, 52px from 768px) sets a 4.5rem scroll padding at the top of the document, and any phone page carrying a fixed bottom bar (Add to cart, Place order, Start on WhatsApp, each marked `data-fixed-bar`) sets 7rem of scroll padding at the bottom, so a field focused by keyboard or by script never lands under the header or the bar. The same mark gives the footer a 7rem reserve below its last line, so such a page ends on the footer rather than on an empty strip above it. In-page links (the hero's "See the colours") scroll smoothly unless reduced motion is asked for.
 
 The admin is a sidebar and a sheet. From 768px a 16rem Panel Grey sidebar holds the left edge and the page sits beside it as a Paper sheet inset 8px from the top, right and bottom (flush against the sidebar). The sidebar is offcanvas: the header's toggle slides it away and the sheet takes the width, keeping an 8px inset on its left too; the choice is remembered. Below 768px the sidebar is an 18rem sheet over the page, opened by the same toggle, and the work sheet runs edge to edge.
 
@@ -737,6 +783,8 @@ Below the header each page is one column with 16px padding (24px from 768px) and
 Analytics works in the dashboard's grid. The overview is six KPI cards (one column on phones, two from 640px, three from 1280px), then pairs side by side from 1280px: the Sales and Visitors trend charts, then Where visits come from beside Top products, then By city beside a stacked Devices and Campaigns, split 2:1. A note on Panel Grey (xl radius, 12px by 16px, Small Quiet Grey) leads the page while no visits are counted. Live view is four KPI cards (two from 640px, four from 1280px), then On the store now beside Today's orders and Cities now, 2:1. Funnel is one card. Reports is its tabs, then report cards two to a row from 1280px, a table with more than five columns spanning both. Pages below a section (an order, a customer, an article, a page, Create order) lead their header title with a back link: the section's name in Quiet Grey behind a 16px ChevronLeft, turning Ink on hover.
 
 The journal index is a 48rem column, an article and a store page (/pages/..., /policies/...) a 42rem column, and /track a 36rem column, each in the 20px gutter (32px from 768px) with 64px below. The index and /track start 32px below the header (the index 48px from 768px); an article and a store page start 24px below (40px from 768px) and stack their parts 32px apart. On the size chart page each line's chart is a section 40px from the next. An article's breadcrumbs drop their own padding so the trail lines up with the column's edge, top left from 768px and closing the article on phones.
+
+The custom jackets page (/custom-leather-jackets) runs the landing page's grammar: centred text blocks (42rem for chapter headings, 48rem for the opening, 42rem for the close), photos in the 72rem container, chapters opening 64px down on phones and 112px from 768px, heading and proof 24px apart. Its opening photo runs full bleed on phones, 24px under the text (40px from 768px). The styles are a Swipe Rail; the three leathers a three-column grid at every width (8px gap, 20px from 768px); the details two columns on phones with the first item spanning both (8px across, 20px down) and three columns from 768px (20px). It ends 32px under the FAQ.
 
 Print pages are a column at most 180mm wide, 40px of padding above and below on screen and none on paper, one order per printed page. Above it, on screen only, a sticky print bar ruled by Hairline names what is about to print in Small Quiet Grey and holds the Ink "Print" button.
 
@@ -755,7 +803,7 @@ The admin is flat and carries no glass. Its depth is one tonal step: the Paper w
 
 ## Shapes
 
-Soft, consistent rounding derived from a 0.75rem base radius. Actions and round controls are full pills or circles. Selection cards and the size guide use the xl radius (1.05rem); content panels, product photos and card images use the 2xl radius (1.35rem). On phones the product gallery runs full bleed with square edges; it rounds to 2xl as tiles from 768px. Cart thumbnails are 4:5 at xl radius; the compact 48px order line thumbnails at checkout and on the order page are 4:5 at lg radius (0.75rem), the base radius, because xl reads as a blob at that size. Text fields and choice cards share the xl radius of the size cards. Product imagery in cards, the gallery and the colour cards is always 4:5. Landing photos are art-directed instead: the hero's main photo runs full bleed with square edges at 4:5 on phones, and from 768px every hero mosaic tile rounds to 2xl; story photos are 4:5 at 2xl radius on phones and either crop to 16:10 or keep the whole 4:5 photo (at most 36rem wide) from 768px; the line tile photo is a 5:4 crop at xl radius nested inside the tile's 2xl radius.
+Soft, consistent rounding derived from a 0.75rem base radius. Actions and round controls are full pills or circles. Selection cards and the size guide use the xl radius (1.05rem); content panels, product photos and card images use the 2xl radius (1.35rem). On phones the product gallery runs full bleed with square edges; it rounds to 2xl as tiles from 768px. Cart thumbnails are 4:5 at xl radius; the compact 48px order line thumbnails at checkout and on the order page are 4:5 at lg radius (0.75rem), the base radius, because xl reads as a blob at that size. Text fields and choice cards share the xl radius of the size cards. Product imagery in cards, the gallery and the colour cards is always 4:5. Landing photos are art-directed instead: the hero's main photo runs full bleed with square edges at 4:5 on phones, and from 768px every hero mosaic tile rounds to 2xl; story photos are 4:5 at 2xl radius on phones and either crop to 16:10 or keep the whole 4:5 photo (at most 36rem wide) from 768px; the line tile photo is a 5:4 crop at xl radius nested inside the tile's 2xl radius. A photo tile runs full bleed with square edges on phones, cropped from the top so its wall stays in view, and rounds to 2xl from 768px. On the custom jackets page the opening photo is 4:5 full bleed on phones and a 2:1 at 2xl radius from 768px; the style cards are 4:5 at 2xl radius at every width; the leathers 4:5 and the details square, both at xl radius on phones (where three or two share the row) and 2xl from 768px.
 
 The glass colour picker is a full pill with 32px circular swatches; the photo viewer runs edge to edge with square corners, its thumbnails 48px wide at 4:5 and lg radius. The cart drawer is a full-height sheet with square corners; its line thumbnails are 64px at 4:5 and xl radius.
 
@@ -782,8 +830,10 @@ Calm, solid and few.
 - **Icon button:** 44px circle, Ink glyph (Lucide at 1.6 stroke), Press Grey wash on hover. Used for cart, close and remove. Remove is a Trash glyph (18px) in Quiet Grey that turns Ink on hover, on the cart page and in the cart drawer alike.
 - **Text link:** underlined at 0.2em offset, 1px thickness, underline drops on hover.
 - **Quiet link:** beside a pill (the hero's "See the colours", the order page's "Send it on WhatsApp"), Ink at 500 weight, 0.9375rem, 48px tall, a trailing Lucide chevron; underline appears on hover and the chevron nudges 2px right.
+- **WhatsApp mark:** on the custom page and the home Custom tile, every link that opens WhatsApp leads with the WhatsApp glyph, 18px, 8px from its words, in the link's own colour (white in the pill, Ink in a quiet link; never WhatsApp's green there). A quiet one ("Ask", "Ask on WhatsApp", a style card's Ask) also ends in the quiet link's 16px chevron, 2px after its words, nudging 2px right on hover, so it reads as a link (the owner's ask, 15 December 2026): glyph, words, chevron (`WhatsAppAsk` in `components/home/custom-tile.tsx`). The black pills keep the glyph alone, as no pill in the store carries a chevron. A link to the custom page carries no glyph.
 - **Alternative link:** under a full-width pill (the cart's "Send your order on WhatsApp"), Small Quiet Grey text, centred, 44px tall, no chevron; turns Ink and underlines on hover. The way out that is not the main path.
 - **Outline pill:** a pill attached to a field (the checkout's "Apply"): 48px, 20px side padding, Small 500 Ink on Paper with a 1px Outline Grey border, Panel Grey on hover; while it works its label turns into the spinner, as every busy button does.
+- **Pill with glyph:** the shared pill may lead with one brand glyph that names where it goes, 18px, 8px before the label, in the label's Paper on Ink ("Start on WhatsApp" with WhatsApp's glyph). Only the glyph of the channel it opens; never a Lucide decoration, and never in the channel's colour on the black.
 - **Copy button:** a 44px round icon button inside a row (Lucide Copy at 1.6 stroke, 18px), Press Grey on hover. A tap swaps the glyph for a Check for 2 seconds and announces "Copied" to screen readers; nothing moves or pops.
 
 ### Size Cards (signature)
@@ -795,10 +845,12 @@ The step that defines the buy flow.
 - **Behaviour:** choosing a size rewrites the primary action to "Add to cart, size M". Pressing the action with no size scrolls the grid into view and focuses the first available card.
 
 ### Ask on WhatsApp
-Under the size step, after the action (below the sticky bar's place on phones, below the pill on wide screens): a one-line row in the size guide's own form, Panel Grey at xl radius, 44px tall with 16px side padding, Accent Grey on hover. WhatsApp's glyph at 18px in WhatsApp green leads, then "Questions? Ask us on WhatsApp" in Small 500 Ink, and a ChevronRight in Ink at 45% at the right. It opens WhatsApp in a new tab with the message written, naming the jacket and, once chosen, the size. WhatsApp green (`--whatsapp`, #25D366) is WhatsApp's own colour and appears only on that glyph: it names the channel, so Ink stays the store's only accent and the black pill stays the one action that leads. Chosen by the owner on 30 November 2026 from three quieter variants (a white outlined card, this grey row, a bare text link) after a green-tinted card was "more overpowering" than the Add to cart pill; it replaces the small "Questions about fit? WhatsApp us" line under the payment options.
+Under the size step, after the action (below the sticky bar's place on phones, below the pill on wide screens): a one-line row in the size guide's own form, Panel Grey at xl radius, 44px tall with 16px side padding, Accent Grey on hover. WhatsApp's glyph at 18px in WhatsApp green leads, then "Questions? Ask us on WhatsApp" in Small 500 Ink, and a ChevronRight in Ink at 45% at the right. It opens WhatsApp in a new tab with the message written, naming the jacket and, once chosen, the size. WhatsApp green (`--whatsapp`, #25D366) is WhatsApp's own colour and appears only on that glyph in this row (the same glyph on the black pill takes the pill's Paper on Ink): it names the channel, so Ink stays the store's only accent and the black pill stays the one action that leads. Chosen by the owner on 30 November 2026 from three quieter variants (a white outlined card, this grey row, a bare text link) after a green-tinted card was "more overpowering" than the Add to cart pill; it replaces the small "Questions about fit? WhatsApp us" line under the payment options.
 
 ### Sticky Buy Bar
 On phones, fixed to the bottom from first paint: white ground, hairline top rule, price (semibold, tabular) with the advance "to confirm" line beneath it, and the primary pill to the right. From 768px it dissolves into the buy column as a full-width pill.
+
+**The fixed bottom bar, beyond buying.** The same bar carries a page's one action wherever that action should stay one tap away: Add to cart, Place order (Checkout Bar) and Start on WhatsApp (Start Bar). Each is Paper with a Hairline top rule, 12px by 20px padding respecting the safe-area inset, words left in Small (what it is in 500 over the price in Quiet Grey tabular) and the black pill right, marked `data-fixed-bar`. One per page, phones only; from 768px it joins the page as a pill.
 
 A size goes in the cart only as many times as there are left (and at most five). Pressing the pill once the cart holds them all opens nothing and says so where the price sits: "1 left in size L" in 500 over "It's in your cart" in Caption Quiet Grey (beneath the pill from 768px). Not red: nothing went wrong. Plain counts only, never shown before the cap, so it never reads as urgency. Choosing another size clears it.
 
@@ -893,6 +945,25 @@ One doubt answered per screen: a centred Title, Lead copy in Quiet Grey, then th
 ### Line Tile
 A Panel Grey card at 2xl radius pointing to another line: a centred Display heading, a Body line in Quiet Grey, the price in 500 weight tabular, the shared pill, then a 5:4 photo at xl radius inset 20px from the tile's sides and bottom. 40px of top padding. No border, no shadow.
 
+### Photo Tile
+A section that is one art-directed photograph with its words on the photo's plain wall: the home page's Custom tile ("Custom leather jackets.", `components/home/custom-tile.tsx`). Its headline stays on one line on every phone, at 1.75rem below 390px, so the buttons stay on the wall above the leather. The photo is two crops in one picture element, 9:16 for phones and 16:9 from 768px, chosen for a plain wall above the subject. The picture (the owner's pick, 15 December 2026) is the cutting table with a rack of four of the page's designs hanging side-on behind its left end; in both crops the plain wall above the rack is stretched (the rack, jackets and table untouched). In the tall crop the rail sits two thirds of the photo's width down, at least 31px below the buttons on every phone. On phones it runs edge to edge, clamp(34rem, 78svh, 44rem) tall, cropped from the top, square edges; from 768px it sits at 2xl radius inside the 72rem container. On tablets (768 to 1279px) a wide photo has too little wall for the words, so they stand on the tile's Panel Grey above the photo, 48px down and 32px above it, and the photo is cropped to 16:9 from the bottom, which is the scene without its extra wall. From 1280px the wide photo shows whole (2688 by 1712) with the words back on its wall: the headline clears the rack's post by 20px and the buttons end above the stack of leather. Panel Grey sits behind while it loads. The words are centred over the top of the photo, 40px down (48px from 768px), 12px apart: a Title in Ink, the lead at 1.125rem in Ink 80% at most 28rem wide with the price at its end in 500 Ink tabular, kept on one line, then, 8px further, the shared pill and the "Ask on WhatsApp" quiet link with the WhatsApp Mark and its chevron, side by side 24px apart. Contrast follows the Photo Words Rule. Loaded lazily on the home page; the custom page's opening loads the same photo eagerly and first.
+
+### Swipe Rail
+A row of cards to swipe on phones and a grid from 768px (the custom jackets page's nine styles, three by three). Each card is 78% of the screen so the next one peeks, 12px apart, snapping to its start inside the 20px gutter, the scrollbar hidden; an 8px spacer ends the row because Safari drops a scroller's end padding, and 8px above and below (taken back by the row's margin) keep a card's focus ring whole. No indicator and no auto-scroll: the peek says there is more. Phones keep the rail rather than a two-column grid: nine jackets stay at a size they can be judged at, in one screen's height, where a grid would show them at half the width over four screens. From 768px it is three columns inside the 72rem container, 20px across and 32px down. A card is one whole-card link that opens WhatsApp naming the style, read as "Ask about a custom ... on WhatsApp" with the hide as its description: a 4:5 photo at 2xl radius on Panel Grey, then 12px below the name in 500 with "Ask" at its right (Small 500, with the WhatsApp Mark and chevron), and the hide in Small Quiet Grey beneath both, across the card's width, 4px above the card's edge. Hover dims the photo to 90%, as on product cards, underlines Ask and nudges its chevron; a press dims it to 80%; the focus ring goes round the whole card, 4px out, its corners the photo's at the top and 8px under the words. Order the styles so no two alike sit side by side, with the riding styles together.
+
+### Riding Section
+The custom page's "Made to ride." chapter, the first after the opening (owner's order, 15 December 2026), set apart by scale, not by colour (the storefront stays white). Under a centred Title and Lead, the racing jacket as a full-width style card (4:5 photo at 2xl radius, name, hide, a separate "Ask" quiet link, since its photo opens the viewer), then what makes it riding gear: three square close-ups at 2xl radius, each with its name in 500 over one line in Quiet Grey Small. On phones the close-ups are a Swipe Rail of 78% cards, the next one peeking in. From 768px the racing card and the close-ups are two equal columns in their own grid: the close-ups run down the right, 40px apart, while the racing card holds still beside them (sticky, 80px from the top) and stops where they end. The other riding styles (Café racer, Touring) are in the styles' Swipe Rail. Every picture in the section is a button (zoom-in cursor, "View the ... photo larger") that opens the product page's Gallery Viewer at that picture, titled "Photos of the racing jacket", to step through all four; phones pinch to zoom in it. Riding hides end ", padded" and never claim a safety rating.
+
+### Design Features
+A bolder design shown as a feature of its own, one after another 56px apart (96px from 768px), on the white page. Each is an article with its own Gallery Viewer: the big picture and two square close-ups at 2xl radius, every one a button that opens the viewer at itself ("Photos of the ..."). Its words: the name in 600 at 1.5rem (1.875rem from 768px), tight tracking, hyphenated words kept whole so a narrow column breaks between words; one line in Quiet Grey, 1.125rem from 768px; then the quiet "Ask" link with the WhatsApp Mark and its chevron, which opens WhatsApp naming the design. The feature isn't one link: its pictures open the viewer, so Ask stays a link of its own. Phones: the words, then the big picture across the width at 4:5, then the close-ups two across beneath it. From 768px the words run above, and the close-ups stand in a column (2fr) beside the big picture (3fr), which takes their height. From 1024px the words take a column of their own, centred on the pictures, and every other design mirrors: close-ups, picture, words. The words' column is as wide as the picture's below 1280px (3fr, 3fr, 2fr), so a long name keeps to two lines, and 2fr, 3fr, 2fr from 1280px.
+
+### Numbered Steps
+How something proceeds, as a list on a Panel Grey 2xl panel at most 28rem wide, 20px side padding, each row with 16px of vertical padding, ruled between in Hairline: each step's number as a numbered label ("01", "02") in 500 Quiet Grey tabular in a 20px column, 16px before the step in 0.9375rem Ink, pretty wrap. The custom page's "How it works." uses it under a centred Title.
+
+### Custom Jackets Page
+A showroom at /custom-leather-jackets, in the landing page's materials. The opening: the Hero "Custom leather jackets." (with "in Pakistan" read only by search and screen readers), a Lead, "From PKR 30,000" in the Price's 500 tabular (rising to 1.125rem), then the Start on WhatsApp pill (from 768px; on phones it is the Start Bar, whose price keeps to one line, the pill 20px in from its sides below 375px); the cutting-table photo beneath. Then the Riding Section, the main designs as Design Features under a centred Title "Your own design." (the owner's order: suede frog-closure jacket, motif trucker, croc-embossed biker, rockstar biker), the nine styles as a Swipe Rail under "Any style.", the three leathers (three close-ups in one framing and light, chin to chest; name in Small 500, rising to 1rem, its line in Small Quiet Grey from 768px only, "From PKR 30,000" in Caption Quiet Grey tabular, Small from 768px, the prices level along the row), the details (name in 500 over its line in Quiet Grey, Small on phones and 1rem from 768px), a Story Section with the measured jacket, the Numbered Steps, and the close: a Title, a Lead, the pill (from 768px) and a Small Quiet Grey line of the other ways in (Instagram, the contact form) as underlined Ink links. The FAQ ends it.
+- **Start Bar:** the fixed bottom bar with "Custom jacket" in 500 over "From PKR 30,000" in Quiet Grey tabular and the "Start on WhatsApp" pill with glyph. From 768px it loses its ground, rule and padding and sits in the opening as the pill alone.
+
 ### Breadcrumbs
 Where the page sits in the shop, on the product and collection pages: Home, then the collection, then the page. Small text; earlier crumbs are Quiet Grey links that turn Ink on hover, split by a 14px Lucide chevron at 1.6 stroke in Quiet Grey, and the current page ends the trail in 500 Ink. From 768px the trail leads the page, top left in the content column, 24px below the header. On phones it closes the page instead, ruled by a Hairline on top, 20px of padding, sitting directly on the footer rule, so the first screen stays the product's. A BreadcrumbList in JSON-LD carries the same trail for search.
 
@@ -931,7 +1002,12 @@ A Story Section between "Real leather, up close." and "Sized by chest.", shown o
 Behind the order's private link, in the order page's 36rem column: the Title "How is it?" and one Lead line in Quiet Grey, with nothing above the Title. Each thing bought, once per product, gets a 64px thumbnail at xl radius with its title and, in Small Quiet Grey tabular, its size and order number ("Size M, order #1031"), then the form, its parts 28px apart: the rating as five 44px star radios, "Your review (optional)" as a four-row field, a photo picked with the quiet pill and previewed at 64px with a remove button, "Name shown" prefilled with the first name and initial and the city beneath it in Small Quiet Grey, then the black pill full width ("Send review", "Sending", "Adding your photo"). Sent, the form gives way to the success Alert, which takes focus. Only the rating is required. On the order page, a delivered order with something unreviewed shows a Panel Grey 2xl link row under its lead: "How is it?" in 500 over a Small Quiet Grey line, a chevron at the right.
 
 ### Navigation
-A full-width sticky glass bar (the shared glass material), 48px tall on phones and 52px from 768px, seated by a 1px rule of Ink at 8%. Three columns: "Shop" on the left (Small, Ink, so it holds its contrast over dark leather passing beneath; 44px tall with a Press Grey pill bubble on hover), the KLAEV wordmark centred (with left padding equal to its tracking, so the word sits on the true centre), and the cart icon button on the right. The cart count is an 18px Ink pill with a white 0.6875rem semibold tabular figure at the bag's top right. The header is excluded from page transitions so it never flickers.
+A full-width sticky glass bar (the shared glass material), 48px tall on phones and 52px from 768px, seated by a 1px rule of Ink at 8%. Three columns: "Shop" and "Custom" side by side on the left, the KLAEV wordmark centred (with left padding equal to its tracking, so the word sits on the true centre), and the cart icon button on the right. "Shop" is Small Ink, so it holds its contrast over dark leather passing beneath: 44px tall with 10px side padding (12px from 768px, 8px below 375px) and a Press Grey pill bubble on hover. "Custom" is the Leather Tag (below). The gap from "Shop" to the pill is 18px from 390px wide and 20px from 768px (the owner found them too close at 12px, 15 December 2026); narrower phones get what they can spare, 14px from 375px and 10px below, so the pill always keeps at least 8px clear of the K. The pair fits left of the centred wordmark down to 360px. The cart count is an 18px Ink pill with a white 0.6875rem semibold tabular figure at the bag's top right. The header is excluded from page transitions so it never flickers.
+
+**Leather Tag** (the Custom link; `.leather-tag` in app/store.css, the Leather Tag Rule). The link stays a 44px tap target, 2px of room on its right and on its left whatever sets the gap after "Shop" (8px from 390px, 4px from 375px, 2px below); inside it a visible black pill 32px tall, 11px side padding, fully round. Below 375px the link drops its right 2px and the pill takes 9px, so it clears the wordmark on a 360px phone. "Custom" in Small, weight 600, white (#fff), no text shadow: 17.4:1 on Ink and 10.0:1 on Graphite, its lightest point.
+- **Fill:** black leather, linear-gradient(110deg, Ink, Graphite, Ink), at background-size 200% 100%, drifting from background-position 0% 50% to 100% 50% over 3.2s, ease-in-out, infinite, alternate, so a soft highlight crosses it like light over a black jacket.
+- **Stitch:** a white running stitch round the edge, like a sewn label: an aria-hidden SVG inset 3px inside the pill (its size calc(100% - 6px)), whose rect fills it with ry 50% and no rx, so both ends are fully round at any width with no script. Stroke white at 80% (color-mix in oklch), 1px, dashes 3 3, round caps, no pointer events; stroke-dashoffset runs to -24 over 2.4s, linear, infinite.
+- **States:** on hover the pill brightens to 110%; pressed, it settles 1px; the focus ring (2px Ink, 2px offset) sits on the pill, not the 44px link. Under reduced motion both animations stop: the still gradient and a still stitch.
 
 ### Store Pages
 The store's own words (About, Contact, the size chart, the policies), in Read mode like a journal article: a 42rem column with the breadcrumbs (Home, the page) top left from 768px and closing the page on phones, the title in Title (balanced), an optional Lead in Quiet Grey (pretty wrap, any link in it Ink and underlined), and on a policy a "Last updated 12 March 2026" line in Small Quiet Grey. The body is the journal's Article text through the shared renderer, links included.
@@ -940,7 +1016,7 @@ The store's own words (About, Contact, the size chart, the policies), in Read mo
 - **Size chart:** one section per line, 40px apart: the line's name in Headline, its jackets as underlined links in a Small Quiet Grey line, the size table on a Panel Grey 2xl panel (16px by 8px), then the guide's note in Small Quiet Grey. The table is the size guide's: Small tabular, Quiet Grey heads over an Outline Grey rule, rows split by Hairline, the size in 500.
 
 ### Footer
-Panel Grey ground with a Hairline top rule, Small Quiet Grey text, 40px of vertical padding inside the 72rem container. Four columns from 768px: the brand (the wordmark, the line "Real leather. Made in Pakistan, delivered across Pakistan." and an About Klaev link), Help (Track your order, Size chart, Contact, WhatsApp and the email address), Policies (Delivery, Exchanges and refunds, Privacy, Terms) and More (Journal, Instagram). On phones it is two columns, the brand across both above Help and Policies, then More; columns sit 24px apart and rows 32px. Column labels are 500 Ink over links 8px apart in Quiet Grey that turn Ink and underline on hover. On a phone page with a fixed bottom bar it holds a 7rem reserve below its last line, so the bar never covers the footer and the page ends on Panel Grey.
+Panel Grey ground with a Hairline top rule, Small Quiet Grey text, 40px of vertical padding inside the 72rem container. Four columns from 768px: the brand (the wordmark, the line "Real leather. Made in Pakistan, delivered across Pakistan." and an About Klaev link), Help (Track your order, Size chart, Contact, WhatsApp and the email address), Policies (Delivery, Exchanges and refunds, Privacy, Terms) and More (Custom jackets first, then the journal and Instagram). On phones it is two columns, the brand across both above Help and Policies, then More; columns sit 24px apart and rows 32px. Column labels are 500 Ink over links 8px apart in Quiet Grey that turn Ink and underline on hover. On a phone page with a fixed bottom bar it holds a 7rem reserve below its last line, so the bar never covers the footer and the page ends on Panel Grey.
 
 ### Admin Sidebar
 The console's shell, from the shadcn sidebar in its inset form. Panel Grey, 16rem wide, holding the Paper work sheet beside it.
@@ -1143,6 +1219,8 @@ The one admin page outside the console: no sidebar, a centred column at most 24r
 - **Do** state what to send now in the fixed bar of any page that takes an order, and change it the moment the choice changes.
 - **Do** give any phone bar fixed to the bottom the `data-fixed-bar` mark, so focused fields scroll clear of it and the footer holds the bar's room; never pad the page itself for it.
 - **Do** open overlays (cart drawer, photo viewer) as native modal dialogs focused on their title, and return focus to what opened them.
+- **Do** set words on a photo only on its plain wall: Ink heading, Ink 80% lead measured at 4.5:1 or better against the darkest wall pixel, no scrim.
+- **Do** keep a page's one action in a fixed bottom bar on phones when it should stay one tap away, and let it become the pill in the page from 768px.
 - **Do** keep glass to the shared material (Paper at 78%, blur 20px, saturate 1.8, Ink 8% edge) with its solid Paper fallback.
 - **Do** build admin controls from the shared quiet pill and admin field in `lib/styles.ts` and the shadcn Button, Card, Badge, Tabs, Table, Dropdown Menu and Dialog in `components/ui`, on Klaev's tokens.
 - **Do** give each admin view one black primary (the Update status trigger on an order, Save on a settings form) and make everything else a quiet pill, an outline button or a text link.

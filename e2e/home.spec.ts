@@ -122,9 +122,10 @@ test.describe("landing page", () => {
     const lines = page.getByRole("region", { name: "More jackets" });
     await expect(lines.getByRole("img", { name: /Lambskin Leather Jacket$/ })).toBeVisible();
     await expect(lines.getByRole("img", { name: "Black Goatskin Suede Jacket" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Design yours on WhatsApp" })).toHaveAttribute(
+    // The made-to-order tile is covered in custom.spec.ts.
+    await expect(page.getByRole("region", { name: "Custom leather jackets." }).getByRole("link", { name: "Design yours" })).toHaveAttribute(
       "href",
-      /^https:\/\/wa\.me\/923231483650/,
+      "/custom-leather-jackets",
     );
   });
 

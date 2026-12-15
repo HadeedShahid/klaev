@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-27T20:00:00.000Z",
+  "generatedAt": "2026-12-14T12:00:00.000Z",
   "title": "Design System: Klaev",
   "extensions": {
     "colorMeta": {
@@ -83,6 +83,13 @@
           "#d4d4d7",
           "#eeeef1"
         ]
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "oklch(0.38 0.006 286)",
+        "hex": "#424245",
+        "purpose": "The highlight that drifts across the Leather Tag (the header's Custom link), between Ink at either end. Nowhere else."
       },
       "press-grey": {
         "role": "neutral",
@@ -331,6 +338,11 @@
         "name": "live-refresh",
         "value": "router.refresh() every 10s while visible, and on return to the tab",
         "purpose": "Keeps Live view current; nothing on screen animates when it reloads."
+      },
+      {
+        "name": "leather-tag",
+        "value": "background-position 0% 50% to 100% 50%, 3.2s ease-in-out infinite alternate; stitch stroke-dashoffset to -24, 2.4s linear infinite",
+        "purpose": "The header's Custom link only (the Leather Tag Rule): the one ornamental motion in the store, by the owner's choice. Still under reduced motion."
       }
     ],
     "breakpoints": [
@@ -552,15 +564,15 @@
       "name": "Site Header",
       "kind": "nav",
       "refersTo": "header",
-      "description": "Full-width sticky glass bar, 48px on phones and 52px from 768px, Ink 8% rule: Shop left (Ink, Press Grey bubble on hover), centred spaced wordmark, cart right.",
-      "html": "<header class=\"ds-header\"><nav><a class=\"ds-nav\" href=\"#\">Shop</a></nav><a class=\"ds-mark\" href=\"#\">Klaev</a><a class=\"ds-cart\" href=\"#\" aria-label=\"Cart\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 10a4 4 0 0 1-8 0\"/><path d=\"M3.103 6.034h17.794\"/><path d=\"M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z\"/></svg></a></header>",
-      "css": ".ds-header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:48px;padding:0 20px;background:color-mix(in oklab,#fff 78%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8);border:1px solid oklch(0.218 0.004 286 / 0.08);border-width:0 0 1px;font-family:Geist,system-ui,sans-serif;color:oklch(0.218 0.004 286)}@media (prefers-reduced-transparency:reduce){.ds-header{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}}.ds-header nav{justify-self:start;margin-left:-12px}.ds-nav{display:flex;align-items:center;height:44px;padding:0 12px;border-radius:9999px;font-size:0.875rem;color:inherit;text-decoration:none;transition:background-color 150ms}.ds-nav:hover{background:oklch(0.95 0.002 286)}.ds-mark{padding-left:0.28em;font-size:1.0625rem;font-weight:600;letter-spacing:0.28em;text-transform:uppercase;color:inherit;text-decoration:none}.ds-cart{justify-self:end;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:-8px;border-radius:9999px;color:inherit;transition:background-color 150ms}.ds-cart:hover{background:oklch(0.95 0.002 286)}.ds-nav:focus-visible,.ds-mark:focus-visible,.ds-cart:focus-visible{outline:2px solid oklch(0.218 0.004 286);outline-offset:2px}"
+      "description": "Full-width sticky glass bar, 48px on phones and 52px from 768px, Ink 8% rule: Shop and Custom side by side on the left (Ink, 44px, Press Grey bubble on hover), centred spaced wordmark, cart right.",
+      "html": "<header class=\"ds-header\"><nav><a class=\"ds-nav\" href=\"#\">Shop</a><a class=\"ds-nav\" href=\"#\">Custom</a></nav><a class=\"ds-mark\" href=\"#\">Klaev</a><a class=\"ds-cart\" href=\"#\" aria-label=\"Cart\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 10a4 4 0 0 1-8 0\"/><path d=\"M3.103 6.034h17.794\"/><path d=\"M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z\"/></svg></a></header>",
+      "css": ".ds-header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:48px;padding:0 20px;background:color-mix(in oklab,#fff 78%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8);border:1px solid oklch(0.218 0.004 286 / 0.08);border-width:0 0 1px;font-family:Geist,system-ui,sans-serif;color:oklch(0.218 0.004 286)}@media (prefers-reduced-transparency:reduce){.ds-header{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}}.ds-header nav{justify-self:start;display:flex;margin-left:-10px}.ds-nav{display:flex;align-items:center;height:44px;padding:0 10px;border-radius:9999px;font-size:0.875rem;color:inherit;text-decoration:none;transition:background-color 150ms}.ds-nav:hover{background:oklch(0.95 0.002 286)}.ds-mark{padding-left:0.28em;font-size:1.0625rem;font-weight:600;letter-spacing:0.28em;text-transform:uppercase;color:inherit;text-decoration:none}.ds-cart{justify-self:end;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:-8px;border-radius:9999px;color:inherit;transition:background-color 150ms}.ds-cart:hover{background:oklch(0.95 0.002 286)}.ds-nav:focus-visible,.ds-mark:focus-visible,.ds-cart:focus-visible{outline:2px solid oklch(0.218 0.004 286);outline-offset:2px}"
     },
     {
       "name": "Sticky Buy Bar",
       "kind": "custom",
       "refersTo": "button-primary",
-      "description": "Phone-only fixed bar: price, advance to confirm, and the primary pill.",
+      "description": "Phone-only fixed bar: price, advance to confirm, and the primary pill. The same bar carries Place order and Start on WhatsApp.",
       "html": "<div class=\"ds-buybar\"><div><b>PKR 17,999</b><small>PKR 2,000 to confirm</small></div><button class=\"ds-buy\">Choose a size</button></div>",
       "css": ".ds-buybar{display:flex;align-items:center;gap:16px;max-width:390px;padding:12px 20px;background:#fff;border-top:1px solid oklch(0.925 0.003 286);font-family:Geist,system-ui,sans-serif;color:oklch(0.218 0.004 286);font-variant-numeric:tabular-nums}.ds-buybar div{display:flex;flex-direction:column;flex:1;font-size:0.875rem}.ds-buybar b{font-weight:600}.ds-buybar small{font-size:0.75rem;color:oklch(0.52 0.008 286)}.ds-buy{height:48px;padding:0 20px;border:0;border-radius:9999px;background:oklch(0.218 0.004 286);color:oklch(0.99 0 0);font:500 0.9375rem Geist,system-ui,sans-serif;cursor:pointer;transition:background-color 150ms,transform 150ms}.ds-buy:hover{background:oklch(0.218 0.004 286 / 0.85)}.ds-buy:active{transform:scale(0.98)}.ds-buy:focus-visible{outline:2px solid oklch(0.218 0.004 286);outline-offset:2px}"
     },
@@ -795,6 +807,38 @@
       "description": "A radio group as 44px pills; the chosen one takes the size card's Ink border and ring.",
       "html": "<div class=\"ds-chips\"><label class=\"ds-chip ds-chip-on\"><input type=\"radio\" name=\"s\" checked>A question</label><label class=\"ds-chip\"><input type=\"radio\" name=\"s\">An order</label><label class=\"ds-chip\"><input type=\"radio\" name=\"s\">A custom jacket</label></div>",
       "css": ".ds-chips{font-family:Geist,system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:8px}.ds-chip{display:inline-flex;align-items:center;height:44px;padding:0 16px;border:1px solid oklch(0.87 0.0056 286);border-radius:9999px;background:oklch(1 0 0);color:oklch(0.218 0.004 286);font-size:0.875rem;cursor:pointer}.ds-chip input{position:absolute;opacity:0;width:1px;height:1px}.ds-chip-on,.ds-chip:has(input:checked){border-color:oklch(0.218 0.004 286);box-shadow:0 0 0 1px oklch(0.218 0.004 286)}.ds-chip:has(input:focus-visible){outline:2px solid oklch(0.218 0.004 286);outline-offset:2px}"
+    },
+    {
+      "name": "Pill with WhatsApp Glyph",
+      "kind": "button",
+      "refersTo": "button-primary-glyph",
+      "description": "The shared black pill led by the glyph of the channel it opens, in the label's Paper on Ink: Start on WhatsApp.",
+      "html": "<a class=\"ds-pill-glyph\" href=\"#\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z\"/></svg>Start on WhatsApp</a>",
+      "css": ".ds-pill-glyph{height:48px;padding:0 24px;border:0;border-radius:9999px;background:oklch(0.218 0.004 286);color:oklch(0.99 0 0);font:500 0.9375rem Geist,system-ui,sans-serif;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:background-color 150ms,transform 150ms}.ds-pill-glyph:hover{background:oklch(0.218 0.004 286 / 0.85)}.ds-pill-glyph:active{transform:scale(0.98)}.ds-pill-glyph:focus-visible{outline:2px solid oklch(0.218 0.004 286);outline-offset:2px}.ds-pill-glyph svg{flex-shrink:0}"
+    },
+    {
+      "name": "Start Bar",
+      "kind": "custom",
+      "refersTo": "start-bar",
+      "description": "Phone-only fixed bottom bar on the custom jackets page: what it is and the price, then the pill with glyph. From 768px it is the pill alone in the opening.",
+      "html": "<div class=\"ds-startbar\"><p><b>Custom jacket</b><span>From PKR 30,000</span></p><a class=\"ds-sb-pill\" href=\"#\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z\"/></svg>Start on WhatsApp</a></div>",
+      "css": ".ds-startbar{display:flex;align-items:center;gap:16px;max-width:390px;padding:12px 20px;background:#fff;border-top:1px solid oklch(0.925 0.003 286);font-family:Geist,system-ui,sans-serif;color:oklch(0.218 0.004 286)}.ds-startbar p{display:flex;flex-direction:column;flex:1;margin:0;font-size:0.875rem}.ds-startbar b{font-weight:500}.ds-startbar span{color:oklch(0.52 0.008 286);font-variant-numeric:tabular-nums}.ds-sb-pill{height:48px;padding:0 24px;border:0;border-radius:9999px;background:oklch(0.218 0.004 286);color:oklch(0.99 0 0);font:500 0.9375rem Geist,system-ui,sans-serif;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:background-color 150ms,transform 150ms}.ds-sb-pill:hover{background:oklch(0.218 0.004 286 / 0.85)}.ds-sb-pill:active{transform:scale(0.98)}.ds-sb-pill:focus-visible{outline:2px solid oklch(0.218 0.004 286);outline-offset:2px}"
+    },
+    {
+      "name": "Photo Tile",
+      "kind": "card",
+      "refersTo": "photo-tile",
+      "description": "One art-directed photo with its words on the plain wall at the top: Ink Title, Ink 80% lead (4.5:1 or better against the darkest wall pixel), price in 500 Ink, pill and quiet link. Full bleed on phones, rounded 16:9 from 768px.",
+      "html": "<section class=\"ds-tile\"><div class=\"ds-tile-words\"><h2>Custom leather jackets.</h2><p>Any jacket, cut from real leather to your measurements. <b>From PKR 30,000</b></p><div class=\"ds-tile-actions\"><a class=\"ds-tile-pill\" href=\"#\">Design yours</a><a class=\"ds-tile-link\" href=\"#\">Ask on WhatsApp</a></div></div></section>",
+      "css": ".ds-tile{position:relative;max-width:390px;height:34rem;background:linear-gradient(180deg,#b4b3af 0%,#b8b8b5 40%,#5a3a2c 41%,#2a1a14 100%);font-family:Geist,system-ui,sans-serif;color:oklch(0.218 0.004 286)}.ds-tile-words{position:absolute;inset:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px 20px 0;text-align:center}.ds-tile h2{margin:0;font-size:2rem;line-height:1.1;font-weight:600;letter-spacing:-0.025em;text-wrap:balance}.ds-tile p{margin:0;max-width:28rem;font-size:1.125rem;text-wrap:balance;color:oklch(0.218 0.004 286 / 0.8)}.ds-tile b{font-weight:500;color:oklch(0.218 0.004 286);white-space:nowrap;font-variant-numeric:tabular-nums}.ds-tile-actions{display:flex;align-items:center;gap:24px;padding-top:8px}.ds-tile-pill{display:inline-flex;align-items:center;height:48px;padding:0 24px;border-radius:9999px;background:oklch(0.218 0.004 286);color:oklch(0.99 0 0);font-size:0.9375rem;font-weight:500;text-decoration:none;transition:background-color 150ms,transform 150ms}.ds-tile-pill:hover{background:oklch(0.218 0.004 286 / 0.85)}.ds-tile-pill:active{transform:scale(0.98)}.ds-tile-link{display:inline-flex;align-items:center;height:48px;font-size:0.9375rem;font-weight:500;color:oklch(0.218 0.004 286);text-decoration:none}.ds-tile-link:hover{text-decoration:underline}.ds-tile-pill:focus-visible,.ds-tile-link:focus-visible{outline:2px solid oklch(0.218 0.004 286);outline-offset:2px}"
+    },
+    {
+      "name": "Swipe Rail",
+      "kind": "custom",
+      "refersTo": "rail-card-image",
+      "description": "Phones: cards at 78% width, 12px apart, snapping, the next one peeking; a three-column grid from 768px. Each card a 4:5 photo, name, hide and an Ask link to WhatsApp.",
+      "html": "<ul class=\"ds-rail\"><li><div class=\"ds-rail-photo\"></div><div class=\"ds-rail-meta\"><div><b>Biker</b><span>Sheepskin</span></div><a href=\"#\">Ask</a></div></li><li><div class=\"ds-rail-photo\"></div><div class=\"ds-rail-meta\"><div><b>Bomber</b><span>Lambskin</span></div><a href=\"#\">Ask</a></div></li></ul>",
+      "css": ".ds-rail{display:flex;gap:12px;max-width:390px;margin:0;padding:0 20px;list-style:none;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 20px;scrollbar-width:none;font-family:Geist,system-ui,sans-serif;color:oklch(0.218 0.004 286)}.ds-rail li{flex:0 0 78%;display:flex;flex-direction:column;gap:12px;scroll-snap-align:start}.ds-rail-photo{aspect-ratio:4/5;border-radius:1.35rem;background:oklch(0.97 0.0016 286)}.ds-rail-meta{display:flex;justify-content:space-between;gap:12px;padding:0 2px}.ds-rail-meta div{display:flex;flex-direction:column}.ds-rail-meta b{font-weight:500}.ds-rail-meta span{font-size:0.875rem;color:oklch(0.52 0.008 286)}.ds-rail-meta a{display:inline-flex;align-items:center;height:44px;margin-top:-10px;font-size:0.875rem;font-weight:500;color:oklch(0.218 0.004 286);text-decoration:none}.ds-rail-meta a:hover{text-decoration:underline}.ds-rail-meta a:focus-visible{outline:2px solid oklch(0.218 0.004 286);outline-offset:2px}"
     }
   ],
   "narrative": {
@@ -817,7 +861,7 @@
       },
       {
         "name": "The One Grey Voice Rule",
-        "body": "Secondary text uses Quiet Grey and nothing else. Hierarchy below that comes from size and weight, not from more greys.",
+        "body": "Secondary text uses Quiet Grey and nothing else. Hierarchy below that comes from size and weight, not from more greys. The one exception is words on a photograph, under the Photo Words Rule.",
         "section": "colors"
       },
       {
@@ -899,6 +943,11 @@
         "name": "The No Sideways Table Rule",
         "body": "A report table fits a phone by dropping its secondary columns below 640px (or 768px), never by scrolling sideways: the name and the one figure that answers the question stay, the rest come back with the room. Figures are always right-aligned and tabular, so a column of money reads down.",
         "section": "components"
+      },
+      {
+        "name": "The Photo Words Rule",
+        "body": "Words set on a photo sit on its plain wall, never on the leather. The heading is Ink; the lead line is Ink at 80%, not Quiet Grey (which falls under 4.5:1 on a pale grey wall), and must measure 4.5:1 or better against the darkest wall pixel behind it at every crop. The home Custom tile's cutting-table wall measures about 5.3:1 at the phone crop and 5.5:1 at the wide one. A figure inside the line (the price) steps up to 500 Ink. Choose or crop the photo for the plain wall; never add a scrim, gradient or text shadow to make words read.",
+        "section": "colors"
       }
     ],
     "dos": [
@@ -925,7 +974,9 @@
       "**Do** print black on white: Small text, Caption heads, 1px black and neutral 300 rules, tabular figures, one order per page.",
       "Do right-align every figure in a report table, and drop its secondary columns on phones rather than let it scroll sideways.",
       "Do draw a share or a funnel step as an Ink bar on a Panel Grey track, and give each trend chart one series in Chart One.",
-      "Do set a store page (About, a policy, Contact) as a 42rem Read-mode column: Title, optional Lead, Article body through the shared renderer."
+      "Do set a store page (About, a policy, Contact) as a 42rem Read-mode column: Title, optional Lead, Article body through the shared renderer.",
+      "Do set words on a photo only on its plain wall: Ink heading, Ink 80% lead measured at 4.5:1 or better against the darkest wall pixel, no scrim.",
+      "Do keep a page's one action in a fixed bottom bar on phones when it should stay one tap away, and let it become the pill in the page from 768px."
     ],
     "donts": [
       "**Don't** add box-shadows or hover lift to any surface, or backdrop blur to anything but the header and the hero colour picker.",

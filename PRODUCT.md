@@ -39,7 +39,7 @@ Real leather in a market full of bonded scraps sold as "genuine leather". Klaev'
 - Orders are confirmed with the customer on WhatsApp (+92 323 1483650) before shipping.
 - Courier: PostEx, booked by hand. Never named on the storefront or in customer emails.
 - Exchanges: size exchanges within 3 days of delivery, unworn with tags intact, customer pays delivery both ways. No refunds.
-- Custom jackets are made to order. For now an enquiry goes to WhatsApp or the contact form. A jacket designer is planned later.
+- Custom jackets are made to measure, in any style, shown on `/custom-leather-jackets` and agreed on WhatsApp. Leather (sheepskin, lambskin) from PKR 30,000, goatskin suede from PKR 40,000, paid in advance only, never cash on delivery. Riding jackets (Racing, Café racer, Touring) have their own section there: "padded" (the pads are not certified, so never "CE"), no price of their own, each asks on WhatsApp. The racing jacket's pictures are made from the owner's own riding jacket, which carries another maker's logos: Klaev's pictures never show them. Bolder designs to start from (Suede frog-closure jacket, Croc-embossed biker, Motif trucker, Rockstar biker) each get a feature of their own there; a customer brought the first three as an idea and the owner wants them made for anyone. Their pictures are Klaev's own: never the customer's photos or details, never another brand's name or marks (no crosses, daggers or fleur shapes), "croc-embossed" never crocodile, and nothing claimed about what the cream collar and lining are. A jacket designer is planned later.
 - Full feature scope: `docs/scope.md`.
 
 ## Capabilities and Constraints

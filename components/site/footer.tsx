@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { CUSTOM } from "@/lib/custom";
 import { STORE, whatsappLink } from "@/lib/store";
 
 const link = "hover:text-foreground hover:underline";
@@ -51,6 +52,9 @@ export function SiteFooter() {
         </div>
         <div className="flex flex-col gap-2">
           <p className="font-medium text-foreground">More</p>
+          <Link className={link} href={CUSTOM.path}>
+            Custom jackets
+          </Link>
           <Link className={link} href="/blogs/blog">
             Blog
           </Link>

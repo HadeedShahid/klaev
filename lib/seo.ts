@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
 
 import { writtenOn, type PageKind } from "@/data/pages";
-import { COLLECTION_LISTINGS, HOME_LISTING, type CollectionListing } from "@/data/search-listings";
+import { COLLECTION_LISTINGS, CUSTOM_LISTING, HOME_LISTING, type CollectionListing } from "@/data/search-listings";
 
 import type { Product } from "./catalog";
+import { CUSTOM } from "./custom";
 import { MEDIA_URL } from "./media";
 import { formatPKR, linePrice } from "./money";
 import { STORE } from "./store";
@@ -216,6 +217,33 @@ export function organizationData() {
   return { "@context": "https://schema.org", "@type": "Organization", "@id": STORE_ID, name: "Klaev", url: `${SITE}/`, logo: `${SITE}/icon.png`, sameAs: SAME_AS };
 }
 
+// Custom jackets as a service the store offers, not a product: each is made to order and priced with
+// the customer, so there's no fixed price or stock for a merchant listing. It says only what is
+// settled: who makes them (the store, by its @id), where (Pakistan) and the starting prices from
+// lib/custom.ts. Not the making time or the styles, which the owner hasn't confirmed, and no rating,
+// because there are no reviews of custom work.
+export function customServiceData(image?: string) {
+  const url = `${SITE}${CUSTOM.path}`;
+  const from = (name: string, minPrice: number) => ({
+    "@type": "Offer",
+    name,
+    priceSpecification: { "@type": "PriceSpecification", minPrice, priceCurrency: "PKR" },
+  });
+  return {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    "@id": `${url}#service`,
+    name: "Custom leather jackets",
+    serviceType: "Custom leather jackets",
+    description: CUSTOM_LISTING.description,
+    url,
+    ...(image ? { image } : {}),
+    provider: { "@id": STORE_ID },
+    areaServed: { "@type": "Country", name: "Pakistan" },
+    offers: [from("Sheepskin or lambskin jacket", CUSTOM.leatherFrom), from("Suede jacket", CUSTOM.suedeFrom)],
+  };
+}
+
 // The questions on the home page. Only for questions the page shows: search doesn't allow hidden ones.
 export function faqData(items: { question: string; answer: string }[]) {
   return {
@@ -295,6 +323,7 @@ export function sitemapEntries({ products, collections, pages, posts }: SitemapI
     })),
     { url: at("/pages/contact") },
     { url: at("/pages/jackets-size-chart") },
+    { url: at(CUSTOM.path) },
     { url: at("/blogs/blog"), lastModified: newestPost },
     ...posts.map((post) => ({
       url: at(`/blogs/blog/${post.handle}`),

@@ -23,3 +23,54 @@
 
 /* The store never carries .dark, so the shared components' dark: styles stay off here. */
 @custom-variant dark (&:is(.dark *));
+
+/* The header's Custom link, the "Leather tag" (owner's choice, 14 December 2026): a black leather
+   pill, Ink to a graphite and back, whose soft highlight drifts across like light over a black
+   jacket, with a white running stitch moving round its edge. It is the one moving thing in the
+   header that isn't navigation or state (DESIGN.md, Navigation). Plain CSS, no script: the stitch's
+   SVG is inset 3px inside the pill, its rect fills it, and ry="50%" with no rx rounds both ends
+   fully at any width. Still, gradient and stitch both, for anyone who asks for less motion. */
+@layer components {
+  .leather-tag {
+    background-image: linear-gradient(110deg, oklch(0.218 0.004 286), oklch(0.38 0.006 286), oklch(0.218 0.004 286));
+    background-size: 200% 100%;
+    background-position: 0% 50%;
+    color: #fff;
+    animation: leather-tag-flow 3.2s ease-in-out infinite alternate;
+  }
+  .leather-tag-stitch {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: calc(100% - 6px);
+    height: calc(100% - 6px);
+    overflow: visible;
+    pointer-events: none;
+  }
+  .leather-tag-stitch rect {
+    fill: none;
+    stroke: color-mix(in oklch, #fff 80%, transparent);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+    stroke-linecap: round;
+    animation: leather-tag-stitch 2.4s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .leather-tag,
+    .leather-tag-stitch rect {
+      animation: none;
+    }
+  }
+}
+
+@keyframes leather-tag-flow {
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes leather-tag-stitch {
+  to {
+    stroke-dashoffset: -24;
+  }
+}

@@ -2,10 +2,23 @@
 import { describe, expect, test } from "vitest";
 
 import { EXCHANGES_CHANGED, POLICIES_WRITTEN } from "@/data/pages";
-import { HOME_LISTING } from "@/data/search-listings";
+import { CUSTOM_LISTING, HOME_LISTING } from "@/data/search-listings";
 
 import type { Product } from "./catalog";
-import { articleData, collectionSeo, productData, robotsFor, sharedImage, SITE_OPEN_GRAPH, sitemapEntries, storeData } from "./seo";
+import { CUSTOM } from "./custom";
+import { formatPKR } from "./money";
+import {
+  articleData,
+  collectionSeo,
+  customServiceData,
+  organizationData,
+  productData,
+  robotsFor,
+  sharedImage,
+  SITE_OPEN_GRAPH,
+  sitemapEntries,
+  storeData,
+} from "./seo";
 
 const jacket: Product = {
   handle: "black-cropped-leather-jacket",
@@ -240,6 +253,7 @@ describe("the sitemap", () => {
       "https://klaev.com/policies/privacy-policy",
       "https://klaev.com/pages/contact",
       "https://klaev.com/pages/jackets-size-chart",
+      "https://klaev.com/custom-leather-jackets",
       "https://klaev.com/blogs/blog",
       "https://klaev.com/blogs/blog/older",
       "https://klaev.com/blogs/blog/how-it-fits",
@@ -260,6 +274,44 @@ describe("the sitemap", () => {
   test("with no articles, the journal is listed without a date", () => {
     const entries = sitemapEntries({ products: [], collections: [], pages: [], posts: [] });
     expect(entries.find((entry) => entry.url === "https://klaev.com/blogs/blog")?.lastModified).toBeUndefined();
+  });
+});
+
+describe("the custom jackets page for search", () => {
+  test("its listing leads with the phrase people search, shows whole, and says only what's settled", () => {
+    const title = `${CUSTOM_LISTING.title} | Klaev`;
+    expect(title.length).toBeLessThanOrEqual(60);
+    expect(title).toMatch(/^Custom Leather Jackets in Pakistan/);
+    expect(CUSTOM_LISTING.description.length).toBeLessThanOrEqual(150);
+    expect(CUSTOM_LISTING.description).toMatch(/^Custom leather jackets/);
+    expect(CUSTOM_LISTING.description).toContain(formatPKR(CUSTOM.leatherFrom));
+    expect(CUSTOM_LISTING.description).toContain(formatPKR(CUSTOM.suedeFrom));
+    // Not the making time: the owner hasn't confirmed it.
+    for (const text of [title, CUSTOM_LISTING.description]) {
+      expect(text).not.toMatch(/[–—]/);
+      expect(text).not.toContain(CUSTOM.makingTime);
+    }
+  });
+
+  test("the service is the store's, in Pakistan, from the page's starting prices, with nothing invented", () => {
+    const service = customServiceData("https://klaev.com/og/custom.jpg");
+    expect(service).toMatchObject({
+      "@type": "Service",
+      "@id": "https://klaev.com/custom-leather-jackets#service",
+      serviceType: "Custom leather jackets",
+      url: "https://klaev.com/custom-leather-jackets",
+      image: "https://klaev.com/og/custom.jpg",
+      provider: { "@id": organizationData()["@id"] },
+      areaServed: { "@type": "Country", name: "Pakistan" },
+    });
+    expect(service.offers.map((offer) => offer.priceSpecification)).toEqual([
+      { "@type": "PriceSpecification", minPrice: CUSTOM.leatherFrom, priceCurrency: "PKR" },
+      { "@type": "PriceSpecification", minPrice: CUSTOM.suedeFrom, priceCurrency: "PKR" },
+    ]);
+    // No rating (there are no reviews of custom work), no making time, and not a product.
+    const json = JSON.stringify(service);
+    expect(json).not.toMatch(/aggregateRating|"review"|Product/);
+    expect(json).not.toContain(CUSTOM.makingTime);
   });
 });
 

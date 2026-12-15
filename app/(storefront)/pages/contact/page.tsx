@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { ContactForm } from "@/components/site/contact-form";
 import { StorePage } from "@/components/site/store-page";
+import { CUSTOM } from "@/lib/custom";
 import { STORE, whatsappLink } from "@/lib/store";
 
 export const metadata: Metadata = {
@@ -19,7 +21,11 @@ export default function ContactPage() {
       title="Contact"
       lead={
         <>
-          Questions about an order, a size, or a custom jacket. Quickest on{" "}
+          Questions about an order, a size, or a{" "}
+          <Link href={CUSTOM.path} className="text-foreground underline underline-offset-[0.2em] hover:no-underline">
+            custom jacket
+          </Link>
+          . Quickest on{" "}
           <a href={whatsapp} className="text-foreground underline underline-offset-[0.2em] hover:no-underline">
             WhatsApp {STORE.whatsappDisplay}
           </a>

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { ColourCards } from "@/components/home/colour-cards";
+import { CustomTile } from "@/components/home/custom-tile";
 import { Faq } from "@/components/home/faq";
 import { SizeNotes, SizeTable } from "@/components/product/size-guide";
 import { Hero } from "@/components/home/hero";
@@ -18,7 +19,6 @@ import { getCollection, getProduct, type Product } from "@/lib/catalog";
 import { getHomeReviews, getRatings } from "@/lib/reviews";
 import { formatPKR } from "@/lib/money";
 import { faqData, storeData } from "@/lib/seo";
-import { whatsappLink } from "@/lib/store";
 import { pill } from "@/lib/styles";
 
 export const metadata: Metadata = {
@@ -141,20 +141,7 @@ export default async function HomePage() {
         ) : null}
       </section>
 
-      <section
-        aria-labelledby="custom-title"
-        className="mx-auto flex max-w-2xl flex-col items-center gap-4 px-5 pt-20 text-center md:pt-28"
-      >
-        <h2 id="custom-title" className="text-[2rem] leading-[1.1] font-semibold tracking-tight md:text-5xl">
-          Made to measure.
-        </h2>
-        <p className="text-lg text-balance text-muted-foreground">
-          Pick your hide, lining, hardware and fit. One piece, cut to your measurements, not a size chart.
-        </p>
-        <a href={whatsappLink("Hi Klaev, I'd like a custom leather jacket made to my measurements.")} className={pill}>
-          Design yours on WhatsApp
-        </a>
-      </section>
+      <CustomTile />
 
       <Faq items={fillFaq(faq, terms)} />
     </div>

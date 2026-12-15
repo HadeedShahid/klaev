@@ -39,7 +39,8 @@ export function StorySection({
           width={image.width}
           height={image.height}
           alt={image.alt}
-          sizes="(min-width: 1152px) 1088px, 100vw"
+          // A portrait photo stops at 36rem from 768px; a wide one spans the page.
+          sizes={imageFit === "wide" ? "(min-width: 1152px) 1088px, 100vw" : "(min-width: 768px) 576px, 100vw"}
           className={cn(
             "aspect-4/5 w-full rounded-2xl bg-muted object-cover",
             imageFit === "wide" ? "md:aspect-16/10 md:object-[50%_30%]" : "md:max-w-xl",

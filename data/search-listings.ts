@@ -1,4 +1,7 @@
-// How the home page and the collection pages show in search results: the title (the layout adds
+import { CUSTOM } from "@/lib/custom";
+import { formatPKR } from "@/lib/money";
+
+// How the home page, the collection pages and the custom jackets page show in search results: the title (the layout adds
 // " | Klaev" to a collection's) and the line under it. The collections' titles are Shopify's, word for
 // word, so search sees no change. So are their descriptions, with corrections (delivery is free with
 // bank transfer only, the belts are hidden, the suede is goatskin), except the lambskin and suede
@@ -10,6 +13,19 @@
 // change it here when the lambskin jackets' price changes. The description stays within 150
 // characters, what Google showed whole on a phone (lib/seo.test.ts).
 export type Listing = { title: string; description: string };
+
+// The custom jackets page's (lib/custom.ts); the layout adds " | Klaev" to its title, 42 characters in
+// all. What the searches showed (14 December 2026, a US search tool, so marketplaces outranked shops
+// in Pakistan and no volumes were shown): the pages of the same kind in Pakistan call it "custom
+// leather jackets" (The Jacket Maker's Pakistan page of that name, Idrees Leather's "Custom Leather
+// Jackets and Goods"), with "customized", "made to measure" and "made to order" beside it. So the
+// title is that phrase and Pakistan, nothing more: the owner turned down ", Made to Measure" on the
+// end (15 December 2026). The prices come from lib/custom.ts; nothing the owner hasn't confirmed
+// (the making time) is in either line.
+export const CUSTOM_LISTING: Listing = {
+  title: "Custom Leather Jackets in Pakistan",
+  description: `Custom leather jackets cut to your measurements. Sheepskin and lambskin from ${formatPKR(CUSTOM.leatherFrom)}, suede from ${formatPKR(CUSTOM.suedeFrom)}. Send a photo on WhatsApp to start.`,
+};
 
 // A collection's listing, and the words its page shows under the jackets. {price} becomes the line's
 // price from the jackets on sale (linePrice in lib/money.ts), so it never needs changing here.

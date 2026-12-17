@@ -206,6 +206,15 @@ test.describe("custom jackets", () => {
     await expect(start.getByRole("link", { name: "write to us" })).toHaveAttribute("href", "/pages/contact");
   });
 
+  test("Cut to you links to the how to measure guide, a picture a phone can open and save", async ({ page, request }) => {
+    await page.goto(CUSTOM);
+    const guide = page.getByRole("region", { name: "Cut to you." }).getByRole("link", { name: "How to measure" });
+    await expect(guide).toHaveAttribute("href", "/custom/how-to-measure.webp");
+    const response = await request.get("/custom/how-to-measure.webp");
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toContain("image/webp");
+  });
+
   test("the landing page's Custom leather jackets tile opens the page, or WhatsApp", async ({ page }) => {
     await page.goto("/");
     const tile = page.getByRole("region", { name: "Custom leather jackets." });

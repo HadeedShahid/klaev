@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -273,6 +274,15 @@ export default async function CustomJacketsPage() {
           Send your measurements, or lay a jacket that fits you well flat and measure that. We go through every number with
           you before we cut.
         </p>
+        {/* The guide is one picture (klaev-photos/custom/measure-guide), so a phone can open it and save it to send back. */}
+        <a
+          href="/custom/how-to-measure.webp"
+          target="_blank"
+          className="group inline-flex h-11 items-center gap-0.5 text-[0.9375rem] font-medium text-foreground hover:underline"
+        >
+          How to measure
+          <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+        </a>
       </StorySection>
 
       <section aria-labelledby="how-title" className="mx-auto flex max-w-6xl flex-col items-center gap-6 px-5 pt-16 md:px-8 md:pt-28">

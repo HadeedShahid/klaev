@@ -206,10 +206,18 @@ test.describe("custom jackets", () => {
     await expect(start.getByRole("link", { name: "write to us" })).toHaveAttribute("href", "/pages/contact");
   });
 
-  test("Cut to you links to the how to measure guide, a picture a phone can open and save", async ({ page, request }) => {
+  test("How to measure has a section of its own: the six measurements drawn on photos, and the guide to save", async ({ page, request }) => {
     await page.goto(CUSTOM);
-    const guide = page.getByRole("region", { name: "Cut to you." }).getByRole("link", { name: "How to measure" });
-    await expect(guide).toHaveAttribute("href", "/custom/how-to-measure.webp");
+    const guide = page.getByRole("region", { name: "How to measure." });
+    await expect(guide.getByRole("listitem").filter({ has: page.getByRole("figure") })).toHaveCount(4);
+    for (const name of ["Front", "Back", "Armhole, arm raised", "The sleeve seam"]) {
+      await expect(guide.getByRole("figure", { name })).toBeAttached();
+    }
+    const steps = guide.getByRole("list").last().getByRole("listitem");
+    await expect(steps).toHaveCount(6);
+    await expect(steps.nth(5)).toContainText("Armhole");
+    const save = guide.getByRole("link", { name: "Save the guide" });
+    await expect(save).toHaveAttribute("href", "/custom/how-to-measure.webp");
     const response = await request.get("/custom/how-to-measure.webp");
     expect(response.status()).toBe(200);
     expect(response.headers()["content-type"]).toContain("image/webp");

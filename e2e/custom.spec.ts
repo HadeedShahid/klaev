@@ -20,6 +20,9 @@ test.describe("custom jackets", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Custom leather jackets in Pakistan.");
     await expect(page.locator("h1 .sr-only")).toHaveText("in Pakistan");
     await expect(page).toHaveTitle("Custom Leather Jackets in Pakistan | Klaev");
+    // After a tap, Next briefly holds the home page's description and this one while it swaps the
+    // head (CI caught it once, 15 December 2026), so wait for the swap before reading it.
+    await expect(page.locator('meta[name="description"]')).toHaveCount(1);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /PKR 30,000.*PKR 40,000/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `https://klaev.com${CUSTOM}`);
   });

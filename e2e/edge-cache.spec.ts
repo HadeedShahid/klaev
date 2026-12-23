@@ -39,11 +39,12 @@ test.describe("Workers Cache", () => {
   });
 
   test("a page that hasn't changed stays kept when Cloudflare checks it", async ({ request }) => {
+    test.skip(deployed, "Cloudflare asks this itself, and doesn't pass the page's ETag on");
     const etag = (await request.get("/pages/about")).headers()["etag"];
     expect(etag).toBeTruthy();
     const again = await request.get("/pages/about", { headers: { "if-none-match": etag } });
     expect(again.status()).toBe(304);
-    if (!deployed) expect(again.headers()["cache-tag"]).toBe("store");
+    expect(again.headers()["cache-tag"]).toBe("store");
   });
 
   test("on Cloudflare, a store page comes from the cache the second time, and the cart and admin never do", async ({ request }) => {

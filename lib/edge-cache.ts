@@ -1,8 +1,10 @@
 // Store pages are cached in front of the Worker by Workers Cache ("cache" in wrangler.jsonc): a cached
-// page reaches the shopper without the Worker running, so it costs no CPU and no database read.
-// worker.ts passes every response through edgeCache(). Next marks the pages it keeps with s-maxage;
-// those are kept for a day at most, under one tag that refreshStore() (lib/refresh-store.ts) purges
-// whenever something they show changes. The day bounds a purge that fails.
+// page reaches the shopper without Next running, so it needs no database read.
+// worker.ts looks each page up under storeCacheKey() and passes every response through edgeCache().
+// Next marks the pages it keeps with s-maxage; those are kept for a day, under one tag that
+// refreshStore() (lib/refresh-store.ts) purges whenever something they show changes. After the day the
+// saved page is still shown at once while Cloudflare asks for it again in the background; the day
+// bounds a purge that fails.
 // Everything else is marked no-store for Cloudflare only (Cloudflare-CDN-Cache-Control), because
 // Workers Cache would otherwise keep some of it anyway: a 200 with no Cache-Control for two hours,
 // which for an admin file would hand it to anyone with the link. Browsers still follow Cache-Control.
@@ -10,8 +12,24 @@
 
 export const STORE_TAG = "store";
 
-const KEEP = "public, max-age=0, s-maxage=86400";
+// For Cloudflare. No s-maxage or must-revalidate, here or in what the browser gets: they switch
+// stale-while-revalidate off.
+const KEEP_AT_EDGE = "public, max-age=86400, stale-while-revalidate=2592000, stale-if-error=2592000";
+const KEEP_IN_BROWSER = "public, max-age=0";
 const NEVER = "private, no-cache, no-store, max-age=0, must-revalidate";
+
+const PRIVATE = /^\/(admin|api)(\/|$)/;
+
+// What a page is saved under. The pages Next keeps are static, so nothing in the query changes them
+// (a linked size is chosen in the browser), but Instagram, Google and ads put a new code in every
+// link (fbclid, srsltid), and each one would count as a page never seen. Only _rsc stays: it's how
+// Next's router asks for a page's data instead of the page. Undefined keeps the address as it is.
+export function storeCacheKey(request: Request): string | undefined {
+  const { pathname, searchParams } = new URL(request.url);
+  if ((request.method !== "GET" && request.method !== "HEAD") || PRIVATE.test(pathname)) return undefined;
+  const rsc = searchParams.get("_rsc");
+  return rsc === null ? pathname : `${pathname}?_rsc=${encodeURIComponent(rsc)}`;
+}
 
 export function edgeCache(request: Request, response: Response): Response {
   const cacheControl = response.headers.get("cache-control") ?? "";
@@ -19,15 +37,17 @@ export function edgeCache(request: Request, response: Response): Response {
   const keep =
     cacheControl.includes("s-maxage") &&
     (request.method === "GET" || request.method === "HEAD") &&
-    response.status === 200 &&
+    // 304 is the page unchanged, when Cloudflare checks a saved copy: refusing it would drop the copy.
+    (response.status === 200 || response.status === 304) &&
     !response.headers.has("set-cookie") &&
     !cacheControl.includes("private") &&
     !cacheControl.includes("no-store") &&
-    !/^\/(admin|api)(\/|$)/.test(pathname);
+    !PRIVATE.test(pathname);
 
   const headers = new Headers(response.headers);
   if (keep) {
-    headers.set("cache-control", KEEP);
+    headers.set("cache-control", KEEP_IN_BROWSER);
+    headers.set("cloudflare-cdn-cache-control", KEEP_AT_EDGE);
     headers.set("cache-tag", STORE_TAG);
   } else {
     headers.set("cloudflare-cdn-cache-control", "no-store");

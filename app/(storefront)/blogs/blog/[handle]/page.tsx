@@ -11,6 +11,12 @@ import { articleData, sharedImage, SITE_OPEN_GRAPH } from "@/lib/seo";
 
 const day = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Karachi", day: "numeric", month: "long", year: "numeric" });
 
+// Without this Next renders the article again on every visit and nothing keeps it. The list is empty
+// because the live articles aren't in the local database builds read; each is kept from its first visit.
+export function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: PageProps<"/blogs/blog/[handle]">): Promise<Metadata> {
   const post = await getPublishedPost((await params).handle);
   if (!post) return {};

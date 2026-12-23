@@ -1,3 +1,5 @@
+import type { CustomStatus } from "../custom-jacket";
+
 import type { STATE_LABELS } from "./labels";
 import type { CourierStatus, OrderStatus } from "./orders";
 
@@ -15,6 +17,9 @@ const STATUS: Record<OrderStatus, Tone> = {
   cancelled: "red",
   refused: "red",
 };
+
+// A custom jacket: an enquiry waits on you, and the rest read like an order's own colours.
+export const CUSTOM_TONES: Record<CustomStatus, Tone> = { enquiry: "amber", making: "blue", ready: "green", delivered: "violet", closed: "red" };
 
 // A shipped parcel in trouble changes colour: a failed attempt needs you, one coming back is going wrong.
 export function statusTone(status: OrderStatus, courierStatus: CourierStatus | null = null): Tone {

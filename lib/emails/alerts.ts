@@ -14,12 +14,15 @@ export type AlertOrder = {
   city: string | null;
   total: number;
   advance: number;
+  // A custom jacket is paid for in parts, so its receipt is checked against what's left.
+  source?: string;
+  paid?: number;
   lines: EmailLine[];
 };
 
 const orderUrl = (order: AlertOrder, site: string) => `${site}/admin/orders/${order.number}`;
 export const methodLabel = (order: AlertOrder) => (PAYMENT_LABELS[order.paymentMethod] ?? order.paymentMethod).toLowerCase();
-export const expected = (order: AlertOrder) => formatPKR(order.paymentMethod === "cod" ? order.advance : order.total);
+export const expected = (order: AlertOrder) => formatPKR(order.source === "custom" ? Math.max(0, order.total - (order.paid ?? 0)) : order.paymentMethod === "cod" ? order.advance : order.total);
 const phoneOf = (phone: string | null) => (phone ? formatPhone(phone) : "Not given");
 // Strangers type these, so they can't be trusted to stay on one line.
 export const oneLine = (value: string) => value.replace(/\s+/g, " ").trim();

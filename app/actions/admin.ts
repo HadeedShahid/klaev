@@ -152,6 +152,8 @@ export async function updateOrder(_: ActionState, form: FormData): Promise<Actio
   if (intent === "cancel" || intent === "refuse") await refreshStore();
   if (intent === "ship") await notifyShipped(number);
   refresh();
+  // A custom jacket never came out of stock, so nothing goes back.
+  if (form.get("custom")) return { done: intent === "refuse" ? "Marked refused." : "Cancelled." };
   return { done: DONE[intent] };
 }
 

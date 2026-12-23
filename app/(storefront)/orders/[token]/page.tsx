@@ -30,7 +30,10 @@ export default async function OrderPage({ params }: PageProps<"/orders/[token]">
   if (!order) notFound();
 
   const cod = order.paymentMethod === "cod";
-  const sendNow = cod ? order.advance : order.total;
+  // A custom jacket is paid for in parts: what's left stays payable here until it's all in.
+  const custom = order.source === "custom";
+  const stillDue = custom && order.status !== "cancelled" && order.status !== "refused" ? Math.max(0, order.total - order.paid) : 0;
+  const sendNow = custom ? stillDue : cod ? order.advance : order.total;
   const waiting = order.status === "pending";
   const received = order.receipts.length > 0;
   const whatsappHref = whatsappLink(`Hi Klaev, here is the payment screenshot for order #${order.number}.`);
@@ -38,14 +41,16 @@ export default async function OrderPage({ params }: PageProps<"/orders/[token]">
   const payment = (
     <section aria-labelledby="send-to" className="flex flex-col gap-4">
       <h2 id="send-to" className="text-xl font-semibold tracking-tight">
-        {received ? "Paid to" : "Where to send it"}
+        {custom ? "Where to send the rest" : received ? "Paid to" : "Where to send it"}
       </h2>
       {bank ? (
         <AccountPanel bank={bank} amount={sendNow} />
       ) : (
         <p className="rounded-2xl bg-muted p-4 text-sm">We send the account details on WhatsApp.</p>
       )}
-      {received ? null : (
+      {custom ? (
+        <p className="text-sm text-muted-foreground">Then send us the screenshot of the transfer, here or on WhatsApp.</p>
+      ) : received ? null : (
         <p className="text-sm text-muted-foreground">
           Then send us the screenshot of the transfer, here or on WhatsApp. We confirm your order on WhatsApp once
           it&apos;s in.
@@ -127,6 +132,18 @@ export default async function OrderPage({ params }: PageProps<"/orders/[token]">
           <dd className="text-right">{order.deliveryFee > 0 ? formatPKR(order.deliveryFee) : "Free"}</dd>
           <dt className="font-medium">Total</dt>
           <dd className="text-right font-medium">{formatPKR(order.total)}</dd>
+          {custom && order.paid > 0 ? (
+            <>
+              <dt className="text-muted-foreground">Paid</dt>
+              <dd className="text-right">{formatPKR(order.paid)}</dd>
+            </>
+          ) : null}
+          {stillDue > 0 ? (
+            <>
+              <dt className="font-medium">Still to pay</dt>
+              <dd className="text-right font-medium">{formatPKR(stillDue)}</dd>
+            </>
+          ) : null}
           {cod ? (
             <>
               <dt className="text-muted-foreground">Advance, sent to confirm</dt>
@@ -138,7 +155,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[token]">
         </dl>
       </section>
 
-      {waiting && received ? payment : null}
+      {(waiting && received) || stillDue > 0 ? payment : null}
 
       <section aria-labelledby="delivering-to" className="flex flex-col gap-2">
         <h2 id="delivering-to" className="text-xl font-semibold tracking-tight">

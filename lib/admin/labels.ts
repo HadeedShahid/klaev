@@ -1,3 +1,4 @@
+import type { CustomStatus } from "../custom-jacket";
 import type { ReceiptKind } from "../db/schema";
 
 import type { CourierStatus, OrderStatus } from "./orders";
@@ -42,4 +43,13 @@ export const RECEIPT_LABELS: Record<ReceiptKind, string> = {
   shipping: "Shipping receipt",
   voucher: "PostEx voucher",
   payout: "Payout screenshot",
+};
+
+// Where a custom jacket is, in the order the work happens.
+export const CUSTOM_LABELS: Record<CustomStatus, string> = {
+  enquiry: "Enquiry",
+  making: "Being made",
+  ready: "Ready",
+  delivered: "Delivered",
+  closed: "Closed",
 };

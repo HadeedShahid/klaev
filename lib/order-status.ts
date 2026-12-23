@@ -5,11 +5,13 @@ type Status = (typeof ORDER_STATUSES)[number];
 type CourierStatus = (typeof COURIER_STATUSES)[number];
 
 // Where an order is, in a sentence for the customer. The courier is never named.
-export function statusLine(order: { status: Status; courierStatus: CourierStatus | null; city: string | null; shippedAt?: Date | null; deliveredAt?: Date | null }) {
+export function statusLine(order: { status: Status; courierStatus: CourierStatus | null; city: string | null; shippedAt?: Date | null; deliveredAt?: Date | null; making?: boolean }) {
   switch (order.status) {
     case "pending":
       return "Placed. We confirm it on WhatsApp once the payment is in.";
     case "confirmed":
+      // A custom jacket, until it's ready.
+      if (order.making) return "Confirmed. We're making it.";
       return "Confirmed. We're getting it ready to send.";
     case "packed":
       return "Confirmed and packed. It goes out with the next pickup.";

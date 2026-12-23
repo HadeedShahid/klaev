@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 
 import { ActionDialog } from "@/components/admin/action-dialog";
 import { AdminReceiptUpload } from "@/components/admin/admin-receipt-upload";
-import { ExchangeBadge, PaymentBadge, StatusBadge } from "@/components/admin/badges";
+import { CustomOrderBadge, ExchangeBadge, PaymentBadge, StatusBadge } from "@/components/admin/badges";
 import { Field } from "@/components/admin/field";
 import { MoneyBar } from "@/components/admin/money-bar";
 import { EditItems } from "@/components/admin/edit-items";
@@ -58,7 +58,7 @@ function Row({ term, value, strong, muted }: { term: ReactNode; value: ReactNode
 // Everything that happened to the order, oldest first, from its own timestamps, payments and receipts.
 function timeline(order: AdminOrder) {
   const events: { at: Date; text: string }[] = [
-    { at: order.createdAt, text: order.source === "manual" ? "Entered by hand" : "Placed on the site" },
+    { at: order.createdAt, text: order.source === "manual" ? "Entered by hand" : order.source === "custom" ? "Made from a custom jacket" : "Placed on the site" },
     ...order.receipts.map((receipt) => ({ at: receipt.createdAt, text: receipt.kind === "payment" ? "Receipt uploaded" : `${RECEIPT_LABELS[receipt.kind]} added` })),
     ...order.payments.map((payment) => ({
       at: payment.receivedAt,
@@ -84,7 +84,8 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[nu
   const db = await getDb();
   const [order, courier] = await Promise.all([getAdminOrder(db, Number((await params).number)), getCourierSettings(db)]);
   if (!order) notFound();
-  const editable = ITEMS_EDITABLE.some((status) => status === order.status);
+  // A custom jacket changes on its own page.
+  const editable = order.source !== "custom" && ITEMS_EDITABLE.some((status) => status === order.status);
   const exchangeable = order.status === "delivered" && order.lines.some((line) => line.variantId !== null && line.productId !== null);
   const switchMethod = paymentSwitch(order);
   const [history, links, catalog, terms, reviewable, request, switchTerms] = await Promise.all([
@@ -106,6 +107,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[nu
   const reviewLink = askForReview && order.token ? `${siteOrigin(request.get("host"))}/orders/${order.token}/review` : undefined;
 
   const cod = order.paymentMethod === "cod";
+  const custom = order.source === "custom";
   const expected = cod ? order.advance : order.paymentMethod === "bank_transfer" ? order.total : 0;
   const owedToConfirm = Math.max(0, expected - order.paid);
   // The COD cash: before delivery what the rider will collect, after it what the courier holds.
@@ -127,7 +129,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[nu
     ["Phone", order.phone ? localPhone(order.phone) : "", order.phone ? localPhone(order.phone) : ""],
     ["Address", order.address1 ?? "", order.address1 ?? ""],
     ["City", order.city ?? "", order.city ?? ""],
-    ["Cash to collect", !cod ? "Nothing, it's prepaid" : formatPKR(collected), String(collected)],
+    ["Cash to collect", !cod ? (custom && order.paid < order.total ? `Nothing. ${formatPKR(order.total - order.paid)} is still due by transfer` : "Nothing, it's prepaid") : formatPKR(collected), String(collected)],
   ];
 
   return (
@@ -143,6 +145,7 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[nu
             <StatusBadge status={order.status} courierStatus={order.courierStatus} />
             <PaymentBadge state={state} />
             {links.replaces !== null ? <ExchangeBadge of={links.replaces} /> : null}
+            {order.customJacket ? <CustomOrderBadge id={order.customJacket.id} /> : null}
           </span>
         }
       >
@@ -159,6 +162,8 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[nu
           courierCharge={order.courierFee ?? (cod ? courier.codCharge : courier.prepaidCharge)}
           codTaxPercent={courier.codTaxPercent}
           switchTo={switchTo}
+          custom={custom}
+          stillDue={custom ? Math.max(0, order.total - order.paid) : 0}
           pickup={canPickUp(order.status) ? { total: order.total, deliveryFee: cod ? order.deliveryFee : 0, paid: order.paid } : null}
         />
       </PageHeader>

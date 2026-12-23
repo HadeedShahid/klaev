@@ -2,9 +2,10 @@ import { Check, FileCheck, Truck } from "lucide-react";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
-import { COURIER_LABELS, STATE_LABELS, STATUS_LABELS } from "@/lib/admin/labels";
+import { COURIER_LABELS, CUSTOM_LABELS, STATE_LABELS, STATUS_LABELS } from "@/lib/admin/labels";
 import type { CourierStatus, OrderStatus, paymentState } from "@/lib/admin/orders";
-import { paymentTone, statusTone, TONE_BADGE, type Tone } from "@/lib/admin/tones";
+import { CUSTOM_TONES, paymentTone, statusTone, TONE_BADGE, type Tone } from "@/lib/admin/tones";
+import type { CustomStatus } from "@/lib/custom-jacket";
 import { cn } from "@/lib/utils";
 
 // A soft badge in one of the admin's status colours (lib/admin/tones.ts). `data-tone` names it.
@@ -43,6 +44,26 @@ export function ExchangeBadge({ of }: { of: number }) {
   return (
     <Badge variant="outline" render={<Link href={`/admin/orders/${of}`} />} className="relative z-10">
       Exchange for #{of}
+    </Badge>
+  );
+}
+
+export function CustomBadge({ status }: { status: CustomStatus }) {
+  return (
+    <ToneBadge tone={CUSTOM_TONES[status]}>
+      {status === "delivered" ? <Check strokeWidth={2} aria-hidden /> : null}
+      {CUSTOM_LABELS[status]}
+    </ToneBadge>
+  );
+}
+
+// An order made from a custom jacket. On its order page (with `id`) it opens the jacket's own page.
+export function CustomOrderBadge({ id }: { id?: number }) {
+  return id === undefined ? (
+    <Badge variant="outline">Custom</Badge>
+  ) : (
+    <Badge variant="outline" render={<Link href={`/admin/custom/${id}`} />}>
+      Custom jacket
     </Badge>
   );
 }

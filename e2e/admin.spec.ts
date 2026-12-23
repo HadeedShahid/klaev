@@ -189,10 +189,11 @@ test.describe("admin", () => {
     const progress = page.getByRole("list", { name: "Order progress" });
     await expect(progress.getByRole("listitem")).toHaveText([/^Placed/, /^Paid/, /^Picked up/]);
     await page.getByRole("tab", { name: "Payments" }).click();
-    await expect(page.getByRole("tabpanel").getByRole("listitem").filter({ hasText: "PKR 17,999" })).toContainText("Bank transfer, picked up in person");
+    // By name: while the tabs swap, the Overview's own item at the same price is still there.
+    await expect(page.getByRole("tabpanel", { name: "Payments" }).getByRole("listitem").filter({ hasText: "PKR 17,999" })).toContainText("Bank transfer, picked up in person");
     // No courier, so the profit has nothing left to wait for.
-    await expect(page.getByRole("tabpanel")).toContainText("Courier charge−PKR 0");
-    await expect(page.getByRole("tabpanel")).not.toContainText("Not shipped yet");
+    await expect(page.getByRole("tabpanel", { name: "Payments" })).toContainText("Courier charge−PKR 0");
+    await expect(page.getByRole("tabpanel", { name: "Payments" })).not.toContainText("Not shipped yet");
 
     // The customer's tracking page tells it the same way.
     await page.goto("/track");
@@ -200,6 +201,88 @@ test.describe("admin", () => {
     await page.getByLabel("Mobile number").fill(phone);
     await page.getByRole("button", { name: "Track order" }).click();
     await expect(page.getByRole("listitem").filter({ hasText: /^(Placed|Confirmed|Packed|Shipped|Picked up|Delivered)/ })).toHaveText([/^Placed/, /^Confirmed/, /^Picked up/]);
+  });
+
+  test("a custom jacket goes from an enquiry with measurements and a zipper picture to an order, part paid, and its profit", async ({ page }, testInfo) => {
+    const phone = testInfo.project.name === "iphone" ? "0321 5550701" : "0321 5550702";
+    const name = `Hamza ${testInfo.project.name} ${Date.now().toString(36)}`;
+    await signIn(page);
+    await expect(async () => {
+      await page.goto("/admin/custom");
+      await page.getByRole("button", { name: "New jacket" }).click();
+      await expect(page.getByRole("dialog", { name: "A new custom jacket" })).toBeVisible({ timeout: 3000 });
+    }).toPass();
+    // Nothing is required to start one: the name comes later.
+    const start = page.getByRole("dialog", { name: "A new custom jacket" });
+    await start.getByLabel("What they want").fill("Black racing jacket");
+    await start.getByRole("button", { name: "Start it" }).click();
+    await expect(page).toHaveURL(/\/admin\/custom\/\d+$/);
+    await expect(page.getByText("Still needed: all six.")).toBeVisible();
+
+    // What's typed survives a picture going in and a figure being refused.
+    await page.getByLabel("Notes").fill("Wants it before Eid. Red lining.");
+    await page.getByLabel("Add pictures").setInputFiles({ name: "zipper.png", mimeType: "image/png", buffer: RECEIPT });
+    await page.getByLabel("Note on picture 1").fill("This zipper, size number 8");
+    await page.getByLabel("Name", { exact: true }).fill(name);
+    await page.getByLabel("Chest").fill("40");
+    await page.getByLabel("Price").fill("abc");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "whole number of rupees" })).toBeVisible();
+    await expect(page.getByLabel("Notes")).toHaveValue("Wants it before Eid. Red lining.");
+    await page.getByLabel("Price").fill("30,000");
+    await page.getByLabel("What it cost").fill("18,000");
+    await expect(page.getByLabel("Money", { exact: true })).toContainText("ProfitPKR 12,000");
+
+    // An order needs a number, and says so. Everything typed is kept.
+    await page.getByRole("button", { name: "Make it an order" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "a full mobile number" })).toBeVisible();
+    await expect(page.getByText("Still needed: shoulder, arm length, collar, jacket length, armhole.")).toBeVisible();
+
+    await page.getByRole("button", { name: "Record a payment" }).click();
+    const payment = page.getByRole("dialog", { name: "Record a payment" });
+    await payment.getByLabel("Amount").fill("10,000");
+    await payment.getByRole("button", { name: "Record it" }).click();
+    await expect(payment).toBeHidden();
+    await expect(page.getByLabel("Money", { exact: true })).toContainText("Still owedPKR 20,000");
+
+    await page.getByLabel("Mobile number").fill(phone);
+    await page.getByRole("button", { name: "Make it an order" }).click();
+    await expect(page.getByRole("status").filter({ hasText: /It's order #\d+ now\./ })).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel("Notes")).toHaveValue("Wants it before Eid. Red lining.");
+    await expect(page.getByLabel("Note on picture 1")).toHaveValue("This zipper, size number 8");
+    await expect(page.getByLabel("Status")).toHaveValue("making");
+    const picture = await page.getByRole("img", { name: "Picture: This zipper, size number 8" }).getAttribute("src");
+    expect((await page.request.get(picture!)).headers()["content-type"]).toBe("image/webp");
+
+    // The order: part paid, its own jacket linked, and not for the courier yet.
+    await page.getByRole("link", { name: /^Order #/ }).click();
+    await expect(page).toHaveURL(/\/admin\/orders\/\d+$/);
+    const number = page.url().match(/(\d+)$/)![1];
+    const header = page.locator("header").filter({ hasText: `#${number}` });
+    await expect(header.getByText("Part paid")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Edit items" })).toHaveCount(0);
+    await page.goto("/admin/orders?tab=to_ship&q=" + number);
+    await expect(page.getByText("No orders matching")).toBeVisible();
+
+    // The customer reads that it's being made.
+    await page.goto("/track");
+    await page.getByLabel("Order number").fill(number);
+    await page.getByLabel("Mobile number").fill(phone);
+    await page.getByRole("button", { name: "Track order" }).click();
+    await expect(page.getByTestId("track-status")).toHaveText("Confirmed. We're making it.");
+
+    // Handed over: the order is delivered with it, and the profit is in.
+    await page.goto(`/admin/orders/${number}`);
+    await header.getByRole("link", { name: "Custom jacket" }).click();
+    await page.getByLabel("Status").selectOption("delivered");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+    await page.getByRole("link", { name: /^Order #/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/orders/${number}$`));
+    await expect(header.getByText("Delivered", { exact: true })).toBeVisible();
+    await page.getByRole("tab", { name: "Payments" }).click();
+    await expect(page.getByRole("tabpanel", { name: "Payments" })).toContainText("ProfitPKR 12,000");
   });
 
   test("a message from the contact form waits in Messages until it's handled", async ({ page }, testInfo) => {

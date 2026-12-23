@@ -1,3 +1,4 @@
+import { stillMaking, type CustomStatus } from "../custom-jacket";
 import { formatPKR } from "../money";
 
 // How long an order has waited, the way a queue reads it.
@@ -79,8 +80,11 @@ export function parcelText(order: ParcelOrder) {
 
 // The WhatsApp message for the order's stage. Customers never see the courier's name. A delivered
 // order with nothing reviewed yet gets the link to its review page instead.
-export function customerMessage(order: ParcelOrder & { status: string; trackingNumber: string | null }, reviewLink?: string) {
+export function customerMessage(order: ParcelOrder & { status: string; trackingNumber: string | null; customJacket?: { status: CustomStatus } | null }, reviewLink?: string) {
   const greeting = `Assalam o Alaikum ${order.name.split(/\s+/)[0]}`;
+  if (order.status === "confirmed" && stillMaking(order.customJacket)) {
+    return `${greeting}, your Klaev order #${order.number} is confirmed and your jacket is being made.`;
+  }
   if (order.status === "confirmed" || order.status === "packed") {
     return `${greeting}, your Klaev order #${order.number} is confirmed. We'll send you the tracking number as soon as it ships.`;
   }

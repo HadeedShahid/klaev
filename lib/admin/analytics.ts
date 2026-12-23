@@ -244,7 +244,7 @@ async function salesReports(db: Db, from: number, to: number): Promise<ReportTab
       FROM order_lines JOIN orders ON orders.id = order_lines.order_id WHERE ${where}
       GROUP BY order_lines.title ORDER BY sales DESC`),
     db.all(sql`
-      SELECT COALESCE(collections.title, 'Not in the catalog any more') AS collection, SUM(order_lines.quantity) AS units,
+      SELECT CASE WHEN orders.source = 'custom' THEN 'Custom jackets' ELSE COALESCE(collections.title, 'Not in the catalog any more') END AS collection, SUM(order_lines.quantity) AS units,
         SUM(order_lines.quantity * order_lines.unit_price) AS sales
       FROM order_lines JOIN orders ON orders.id = order_lines.order_id
       LEFT JOIN variants ON variants.id = order_lines.variant_id
@@ -461,10 +461,12 @@ function profitByProduct(settled: SettledOrder[], codTaxPercent: number): Report
     const result = orderProfit({ ...order, paid: order.payments.reduce((sum, payment) => sum + payment.amount, 0) }, codTaxPercent);
     const weights = order.lines.map((line) => line.quantity * line.unitPrice);
     const [revenue, courier, tax] = [result.revenue, result.courier, result.tax].map((amount) => splitRupees(amount, weights));
-    const refused = order.status === "refused";
+    // A refused parcel's jackets go back on sale; a custom one can't, so what it cost still counts.
+    const refused = order.status === "refused" && order.source !== "custom";
     order.lines.forEach((line, index) => {
       const product = line.variant?.product ?? null;
-      const collectionName = product ? (product.collection?.title ?? "No collection") : "Not in the catalog any more";
+      const custom = order.source === "custom";
+      const collectionName = custom ? "Custom jackets" : product ? (product.collection?.title ?? "No collection") : "Not in the catalog any more";
       const group = collections.get(collectionName) ?? { total: tally(collectionName), products: new Map<string, Tally>() };
       collections.set(collectionName, group);
       const key = product ? `product:${product.id}` : `title:${line.title}`;
@@ -504,7 +506,8 @@ type SettledOrder = Awaited<ReturnType<typeof settledOrders>>[number];
 
 function settledOrders(db: Db) {
   return db.query.orders.findMany({
-    where: (orders, { inArray }) => inArray(orders.status, ["delivered", "refused"]),
+    // A cancelled custom jacket still earned what was kept and cost what was spent (orderProfit).
+    where: (orders, { and, eq, inArray, or }) => or(inArray(orders.status, ["delivered", "refused"]), and(eq(orders.status, "cancelled"), eq(orders.source, "custom"))),
     with: {
       lines: {
         columns: { costPrice: true, quantity: true, unitPrice: true, title: true },
@@ -520,11 +523,11 @@ async function profitReports(db: Db, codTaxPercent: number): Promise<ReportTable
   const settled = await settledOrders(db);
   const months = new Map<string, { month: string; orders: number; revenue: number; cost: number; courier: number; tax: number; profit: number; missing: number }>();
   for (const order of settled) {
-    const at = order.deliveredAt ?? order.refusedAt ?? order.createdAt;
+    const at = order.deliveredAt ?? order.refusedAt ?? order.cancelledAt ?? order.createdAt;
     const month = karachiDate(at).slice(0, 7);
     const result = orderProfit({ ...order, paid: order.payments.reduce((sum, payment) => sum + payment.amount, 0) }, codTaxPercent);
     const row = months.get(month) ?? { month, orders: 0, revenue: 0, cost: 0, courier: 0, tax: 0, profit: 0, missing: 0 };
-    if (order.source !== "exchange") row.orders += 1;
+    if (order.source !== "exchange" && order.status !== "cancelled") row.orders += 1;
     row.revenue += result.revenue;
     row.cost += result.cost;
     row.courier += result.courier;

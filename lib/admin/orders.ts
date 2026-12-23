@@ -32,8 +32,12 @@ export type OrderFilter = keyof typeof ORDER_FILTERS | "payout_due";
 // settled before payouts were recorded (Shopify's) have no payout date but nothing outstanding.
 export const outstanding = sql`${orders.total} > (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE payments.order_id = orders.id) + ${orders.codTax}`;
 const payoutDue = and(eq(orders.paymentMethod, "cod"), eq(orders.status, "delivered"), isNull(orders.paidOutAt), outstanding);
+// A custom jacket's order is confirmed from the start, so it waits here, not in To ship, until the
+// jacket is ready (or its page is deleted).
+export const beingMade = sql`EXISTS (SELECT 1 FROM custom_jackets WHERE custom_jackets.order_id = orders.id AND custom_jackets.status IN ('enquiry', 'making'))`;
+export const toShip = and(inArray(orders.status, [...ORDER_FILTERS.to_ship]), sql`NOT ${beingMade}`);
 const filterWhere = (filter: OrderFilter) =>
-  filter === "payout_due" ? payoutDue : inArray(orders.status, [...ORDER_FILTERS[filter]]);
+  filter === "payout_due" ? payoutDue : filter === "to_ship" ? toShip : inArray(orders.status, [...ORDER_FILTERS[filter]]);
 
 const STATE_PHRASES: Record<OrderStatus, string> = {
   pending: "still waiting to be confirmed",
@@ -126,6 +130,7 @@ export async function listOrders(
       items: sql<number>`(SELECT COALESCE(SUM(quantity), 0) FROM order_lines WHERE order_lines.order_id = orders.id)`,
       // An exchange's original order, by number, for its "Exchange for #…" badge.
       exchangeOf: sql<number | null>`(SELECT original.number FROM orders AS original WHERE original.id = orders.exchange_of)`,
+      source: orders.source,
     })
     .from(orders)
     .where(where)
@@ -146,12 +151,15 @@ export async function orderCounts(db: Db, filters: Omit<OrderQuery, "filter" | "
   const rows = await db.select({ status: orders.status, count: sql<number>`COUNT(*)` }).from(orders).where(within).groupBy(orders.status);
   const countOf = (statuses: readonly OrderStatus[]) =>
     rows.filter((row) => statuses.includes(row.status)).reduce((sum, row) => sum + row.count, 0);
-  const [due] = await db.select({ count: sql<number>`COUNT(*)` }).from(orders).where(and(payoutDue, within));
+  const [[due], [ship]] = await Promise.all(
+    [payoutDue, toShip].map((where) => db.select({ count: sql<number>`COUNT(*)` }).from(orders).where(and(where, within))),
+  );
   return {
     ...(Object.fromEntries(Object.entries(ORDER_FILTERS).map(([filter, statuses]) => [filter, countOf(statuses)])) as Record<
       keyof typeof ORDER_FILTERS,
       number
     >),
+    to_ship: ship.count,
     payout_due: due.count,
     all: rows.reduce((sum, row) => sum + row.count, 0),
   };
@@ -180,6 +188,7 @@ export async function getAdminOrder(db: Db, number: number) {
       },
       payments: { orderBy: (rows, { asc }) => [asc(rows.receivedAt), asc(rows.id)] },
       receipts: { columns: { id: true, contentType: true, kind: true, createdAt: true }, orderBy: (rows, { asc }) => asc(rows.id) },
+      customJacket: { columns: { id: true, status: true } },
     },
   });
   if (!order) return null;
@@ -359,6 +368,7 @@ export async function recordPayout(db: Db, number: number, amount: number): Prom
 
 type ProfitOrder = {
   status: string;
+  source?: string;
   paymentMethod: string;
   total: number;
   advance: number;
@@ -374,9 +384,16 @@ type ProfitOrder = {
 // the tax kept from COD cash. Until a COD payout is in, the tax is estimated from the COD amount;
 // an order settled by hand before payouts existed has no tax on record. `costMissing` says a
 // jacket's cost isn't set (it counts as nothing); `complete` says whether every figure is known.
-// A refused parcel costs its courier charge.
+// A refused parcel costs its courier charge. A custom jacket was made for one person, so one that's
+// cancelled or refused can't go back on sale: it earns what was kept of their payments, less its cost.
 export function orderProfit(order: ProfitOrder, codTaxPercent = 4) {
   const courier = order.courierFee ?? 0;
+  if (order.source === "custom" && (order.status === "cancelled" || order.status === "refused")) {
+    const kept = order.paid ?? 0;
+    const spent = order.lines.reduce((sum, line) => sum + (line.costPrice ?? 0) * line.quantity, 0);
+    const costMissing = order.lines.some((line) => line.costPrice === null);
+    return { revenue: kept, cost: spent, courier, tax: 0, profit: kept - spent - courier, costMissing, complete: !costMissing };
+  }
   if (order.status === "cancelled") return { revenue: 0, cost: 0, courier: 0, tax: 0, profit: 0, costMissing: false, complete: true };
   if (order.status === "refused") {
     return { revenue: 0, cost: 0, courier, tax: 0, profit: -courier, costMissing: false, complete: order.courierFee !== null };
@@ -473,9 +490,9 @@ export async function codTermsFor(db: Db, discountCode: string | null) {
 }
 
 // The other way an order could be paid, while it still can change; null once it can't, and for a
-// size exchange, whose total is the delivery charge agreed when it was made.
+// size exchange, whose total is the delivery charge agreed when it was made, or a custom jacket.
 export function paymentSwitch(order: { status: string; paymentMethod: string; source: string }): OrderPayment | null {
-  if (order.source === "exchange" || !PAYMENT_CHANGEABLE.some((status) => status === order.status)) return null;
+  if (order.source === "exchange" || order.source === "custom" || !PAYMENT_CHANGEABLE.some((status) => status === order.status)) return null;
   return order.paymentMethod === "cod" ? "bank_transfer" : order.paymentMethod === "bank_transfer" ? "cod" : null;
 }
 
@@ -497,6 +514,7 @@ export async function changePayment(db: Db, number: number, method: string): Pro
     .where(eq(orders.number, number));
   if (!order) return notFound(number);
   if (order.source === "exchange") return fail(`#${number} is a size exchange: its delivery charge was agreed when it was made, so its payment stays.`);
+  if (order.source === "custom") return fail(`#${number} is a custom jacket, so it's paid by transfer or cash, never at the door.`);
   if (order.paymentMethod === to) return fail(`#${number} is already ${METHOD_NAMES[to]}.`);
   if (!SWITCHABLE.includes(order.paymentMethod)) return fail(`#${number} was paid in person, so there's nothing to change.`);
   if (order.status === "shipped" || order.status === "delivered" || order.status === "refused") {

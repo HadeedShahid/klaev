@@ -25,6 +25,15 @@ async function webp(canvas: HTMLCanvasElement) {
   return new Blob([await encode(pixels, { quality: QUALITY * 100 })], { type: "image/webp" });
 }
 
+// One smaller copy of a photo, for the admin's own pictures (custom jackets), which need no sizes.
+// Throws, as below, when the file isn't a photo the browser can read.
+export async function photoCopy(file: File, width: number) {
+  const bitmap = await createImageBitmap(file);
+  const copy = await webp(draw(bitmap, Math.min(bitmap.width, width)));
+  bitmap.close();
+  return new File([copy], "picture.webp", { type: "image/webp" });
+}
+
 // Throws when the file isn't a photo the browser can read.
 export async function photoCopies(file: File) {
   const bitmap = await createImageBitmap(file);

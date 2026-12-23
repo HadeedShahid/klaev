@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgePercent, BarChart3, ExternalLink, FileText, Home, Inbox, LogOut, Package, Settings, ShoppingBag, Star, Users, type LucideIcon } from "lucide-react";
+import { BadgePercent, BarChart3, ExternalLink, FileText, Home, Inbox, LogOut, Package, Scissors, Settings, ShoppingBag, Star, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
@@ -39,6 +39,7 @@ const NAV: Section[] = [
       { href: "/admin/checkouts", label: "Abandoned checkouts" },
     ],
   },
+  { href: "/admin/custom", label: "Custom", icon: Scissors },
   {
     href: "/admin/products",
     label: "Products",

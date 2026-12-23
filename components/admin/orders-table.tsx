@@ -6,7 +6,7 @@ import { PAYMENT_LABELS } from "@/lib/admin/labels";
 import { paymentState, type listOrders } from "@/lib/admin/orders";
 import { formatPKR } from "@/lib/money";
 
-import { ExchangeBadge, NoTrackingBadge, PaymentBadge, ReceiptBadge, StatusBadge } from "./badges";
+import { CustomOrderBadge, ExchangeBadge, NoTrackingBadge, PaymentBadge, ReceiptBadge, StatusBadge } from "./badges";
 import { MoneyBar } from "./money-bar";
 
 export type OrderRowData = Awaited<ReturnType<typeof listOrders>>[number];
@@ -42,6 +42,7 @@ export function OrdersTable({ rows, compact = false }: { rows: OrderRowData[]; c
                 <StatusBadge status={row.status} courierStatus={row.courierStatus} />
                 {row.status === "shipped" && !row.trackingNumber ? <NoTrackingBadge /> : null}
                 {row.exchangeOf !== null ? <ExchangeBadge of={row.exchangeOf} /> : null}
+                {row.source === "custom" ? <CustomOrderBadge /> : null}
               </div>
             </TableCell>
             {compact ? null : (
@@ -64,6 +65,7 @@ export function OrdersTable({ rows, compact = false }: { rows: OrderRowData[]; c
                 {row.status === "pending" && row.receipts > 0 ? <ReceiptBadge /> : null}
                 {row.status === "shipped" && !row.trackingNumber ? <NoTrackingBadge /> : null}
                 {row.exchangeOf !== null ? <ExchangeBadge of={row.exchangeOf} /> : null}
+                {row.source === "custom" ? <CustomOrderBadge /> : null}
               </div>
             </TableCell>
             <TableCell className="pr-4 text-right font-medium tabular-nums">{formatPKR(row.total)}</TableCell>

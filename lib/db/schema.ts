@@ -168,8 +168,8 @@ export const orders = sqliteTable(
     courierStatusAt: integer({ mode: "timestamp" }),
     note: text(),
     // web: placed on the site. manual: entered by Klaev (WhatsApp, in person). exchange: a size
-    // exchange, sent out against the order it replaces.
-    source: text({ enum: ["web", "manual", "exchange"] }).notNull().default("web"),
+    // exchange, sent out against the order it replaces. custom: made from a custom jacket (customJackets).
+    source: text({ enum: ["web", "manual", "exchange", "custom"] }).notNull().default("web"),
     // An exchange: the order it replaces, the size coming back, and when that arrived and went back in stock.
     exchangeOf: integer().references((): AnySQLiteColumn => orders.id, { onDelete: "set null" }),
     returnVariantId: integer().references(() => variants.id, { onDelete: "set null" }),
@@ -467,6 +467,74 @@ export const settings = sqliteTable("settings", {
   updatedAt,
 });
 
+// The custom jackets notebook (/admin/custom): each jacket from the first enquiry on, filled in any
+// order. Once it's made into an order, that order holds the contact, price, cost and payments, and the
+// jacket reads them from there (lib/admin/custom.ts), so the two can't disagree.
+export const CUSTOM_STATUSES = ["enquiry", "making", "ready", "delivered", "closed"] as const;
+
+export const customJackets = sqliteTable(
+  "custom_jackets",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    status: text({ enum: CUSTOM_STATUSES }).notNull().default("enquiry"),
+    // Its order's token, made with the jacket: orders.token is unique, so it can only become one order.
+    token: text().notNull().unique(),
+    // What the jacket is, as the customer reads it on their order.
+    title: text(),
+    name: text(),
+    // International format where it reads as a number, otherwise as typed.
+    phone: text(),
+    email: text(),
+    city: text(),
+    address1: text(),
+    notes: text(),
+    // S, M or anything else they go by, and the measurements by name (lib/custom-jacket.ts), as typed.
+    size: text(),
+    measurements: text({ mode: "json" }).$type<Record<string, string>>().notNull().default({}),
+    price: integer(),
+    cost: integer(),
+    orderId: integer()
+      .unique()
+      .references(() => orders.id, { onDelete: "set null" }),
+    createdAt,
+    updatedAt,
+  },
+  (t) => [index("custom_jackets_status_idx").on(t.status)],
+);
+
+// A picture with a note on it ("this zipper, size 8"), or either alone. The files are in the private
+// klaev-receipts bucket, under `key`.
+export const customDetails = sqliteTable(
+  "custom_details",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    jacketId: integer()
+      .notNull()
+      .references(() => customJackets.id, { onDelete: "cascade" }),
+    key: text().unique(),
+    contentType: text(),
+    note: text(),
+    createdAt,
+  },
+  (t) => [index("custom_details_jacket_idx").on(t.jacketId)],
+);
+
+// Money in before there's an order. Making the order moves these rows into its payments.
+export const customPayments = sqliteTable(
+  "custom_payments",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    jacketId: integer()
+      .notNull()
+      .references(() => customJackets.id, { onDelete: "cascade" }),
+    method: text({ enum: ["bank_transfer", "cash"] }).notNull(),
+    amount: integer().notNull(),
+    receivedAt: integer({ mode: "timestamp" }).notNull(),
+    createdAt,
+  },
+  (t) => [index("custom_payments_jacket_idx").on(t.jacketId)],
+);
+
 // The phones that get the admin's alerts: one row per browser that turned them on in Settings, with
 // the address and keys its push service gave it (lib/push.ts).
 export const alertDevices = sqliteTable("alert_devices", {
@@ -504,6 +572,21 @@ export const ordersRelations = relations(orders, ({ one, many }) => ({
   lines: many(orderLines),
   payments: many(payments),
   receipts: many(receipts),
+  customJacket: one(customJackets),
+}));
+
+export const customJacketsRelations = relations(customJackets, ({ one, many }) => ({
+  order: one(orders, { fields: [customJackets.orderId], references: [orders.id] }),
+  details: many(customDetails),
+  payments: many(customPayments),
+}));
+
+export const customDetailsRelations = relations(customDetails, ({ one }) => ({
+  jacket: one(customJackets, { fields: [customDetails.jacketId], references: [customJackets.id] }),
+}));
+
+export const customPaymentsRelations = relations(customPayments, ({ one }) => ({
+  jacket: one(customJackets, { fields: [customPayments.jacketId], references: [customJackets.id] }),
 }));
 
 export const orderLinesRelations = relations(orderLines, ({ one }) => ({

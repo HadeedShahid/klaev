@@ -35,6 +35,7 @@ export default async function NewReviewPage({ searchParams }: PageProps<"/admin/
       </>
     );
   else if (order && !order.open) problem = `Order #${order.number} isn't delivered yet. Mark it delivered, then add the review.`;
+  else if (order && order.items.length === 0) problem = `Nothing in #${order.number} is on the store, so there's no page for its review.`;
   else if (order && waiting.length === 0) problem = `Everything in #${order.number} has a review already.`;
 
   return (

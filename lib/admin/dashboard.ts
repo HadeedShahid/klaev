@@ -1,10 +1,10 @@
 import "server-only";
 
-import { and, asc, eq, gte, inArray, isNull, lt, lte, ne, notInArray, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lt, lte, ne, notInArray, or, sql } from "drizzle-orm";
 
 import type { Db } from "../db";
 import { orders, products, variants } from "../db/schema";
-import { orderProfit, outstanding } from "./orders";
+import { orderProfit, outstanding, toShip as readyToShip } from "./orders";
 
 const DAY = 24 * 60 * 60 * 1000;
 // Orders that didn't sell: they count in no total.
@@ -59,8 +59,9 @@ export async function dashboardSummary(db: Db, days: number, now = new Date(), c
     db.query.orders.findMany({
       // Raw SQL doesn't convert dates the way a timestamp column does, so this compares Unix seconds.
       where: and(
-        inArray(orders.status, ["delivered", "refused"]),
-        sql`COALESCE(${orders.deliveredAt}, ${orders.refusedAt}) >= ${Math.floor(since.getTime() / 1000)}`,
+        // A cancelled custom jacket still earned what was kept and cost what was spent (orderProfit).
+        or(inArray(orders.status, ["delivered", "refused"]), and(eq(orders.status, "cancelled"), eq(orders.source, "custom"))),
+        sql`COALESCE(${orders.deliveredAt}, ${orders.refusedAt}, ${orders.cancelledAt}) >= ${Math.floor(since.getTime() / 1000)}`,
       ),
       with: { lines: { columns: { costPrice: true, quantity: true } }, payments: { columns: { amount: true } } },
     }),
@@ -77,7 +78,7 @@ export async function dashboardSummary(db: Db, days: number, now = new Date(), c
     profit: {
       amount: profits.reduce((sum, profit) => sum + profit.profit, 0),
       // An exchange's cost is in the amount, but it isn't another order.
-      orders: delivered.filter((order) => order.source !== "exchange").length,
+      orders: delivered.filter((order) => order.source !== "exchange" && order.status !== "cancelled").length,
       // Orders whose jacket cost isn't set: the profit leaves that cost out.
       missingCost: profits.filter((profit) => profit.costMissing).length,
       estimated: profits.some((profit) => !profit.complete),
@@ -96,7 +97,7 @@ export async function needsAction(db: Db, now = new Date()) {
   const [toConfirm, receiptsWaiting, toShip, overdue, withCourier, lowStock] = await Promise.all([
     count(eq(orders.status, "pending")),
     count(and(eq(orders.status, "pending"), sql`EXISTS (SELECT 1 FROM receipts WHERE receipts.order_id = orders.id AND receipts.kind = 'payment')`)),
-    count(inArray(orders.status, ["confirmed", "packed"])),
+    count(readyToShip),
     count(and(eq(orders.status, "shipped"), lte(orders.shippedAt, new Date(now.getTime() - OVERDUE_DAYS * DAY)))),
     count(and(eq(orders.paymentMethod, "cod"), eq(orders.status, "delivered"), isNull(orders.paidOutAt), outstanding)),
     db

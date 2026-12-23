@@ -1,4 +1,4 @@
-import { and, eq, gt, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull, lte, notInArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { Db } from "./db";
@@ -14,7 +14,8 @@ import { STORE } from "./store";
 const DAY_MS = 86_400_000;
 
 // Orders delivered a week ago or more (but within the month) with an email and a private link, never
-// asked before and not reviewed yet. Exchanges are reviewed through the order they replaced.
+// asked before and not reviewed yet. Exchanges are reviewed through the order they replaced, and a
+// custom jacket has no product to review.
 export async function dueReviewRequests(db: Db, now = new Date()) {
   const due = await db
     .select({ id: orders.id, number: orders.number, token: orders.token, email: orders.email })
@@ -22,7 +23,7 @@ export async function dueReviewRequests(db: Db, now = new Date()) {
     .where(
       and(
         eq(orders.status, "delivered"),
-        ne(orders.source, "exchange"),
+        notInArray(orders.source, ["exchange", "custom"]),
         isNotNull(orders.token),
         isNotNull(orders.email),
         isNull(orders.reviewAskedAt),

@@ -51,6 +51,9 @@ export type StatusControlProps = {
   // Collected at the office instead (markPickedUp): the order's money as it stands, the delivery fee
   // only for cash on delivery, where it can come off. Null once it's delivered, cancelled or refused.
   pickup: { total: number; deliveryFee: number; paid: number } | null;
+  // A custom jacket's order has no stock to put back, and may ship with some of it still unpaid.
+  custom?: boolean;
+  stillDue?: number;
 };
 
 const METHOD_NAMES = { cod: "cash on delivery", bank_transfer: "bank transfer" } as const;
@@ -97,7 +100,7 @@ function stepsFor({ status, cod, paidOut, owedToConfirm, collected, switchTo, pi
 // The one control that moves an order on. Steps that need nothing more happen on the spot; the
 // rest open a dialog. What happened, or what's wrong, is said beside it.
 export function StatusControl(props: StatusControlProps) {
-  const { number, name, status, courierStatus, cod, advance, owedToConfirm, collected, courierCharge, codTaxPercent, switchTo, pickup } = props;
+  const { number, name, status, courierStatus, cod, advance, owedToConfirm, collected, courierCharge, codTaxPercent, switchTo, pickup, custom = false, stillDue = 0 } = props;
   const [state, action, pending] = useActionState<ActionState, FormData>(updateOrder, null);
   const [dialog, setDialog] = useState<DialogKind | null>(null);
   const [seen, setSeen] = useState(state);
@@ -233,6 +236,7 @@ export function StatusControl(props: StatusControlProps) {
             <p className="text-xs text-muted-foreground">
               {cod ? "COD parcels carry delivery and cash handling." : "Prepaid parcels carry delivery only."} The charge starts from your default in Settings.
             </p>
+            {stillDue > 0 ? <p className="text-sm font-medium text-tone-amber">{formatPKR(stillDue)} is still owed, and the rider won&apos;t collect it.</p> : null}
             {error}
             {footer("Mark shipped")}
           </form>
@@ -422,10 +426,13 @@ export function StatusControl(props: StatusControlProps) {
         <DialogContent>
           <form action={action} className="flex flex-col gap-4">
             {hidden(dialog === "refuse" ? "refuse" : "cancel")}
+            {custom ? <input type="hidden" name="custom" value="1" /> : null}
             <DialogHeader>
               <DialogTitle>{dialog === "refuse" ? `Was #${number} refused at the door?` : `Cancel #${number}?`}</DialogTitle>
               <DialogDescription>
-                {dialog === "refuse"
+                {custom
+                  ? "What they paid and what the jacket cost both stay in your profit. If you give money back, remove that payment on the jacket's page."
+                  : dialog === "refuse"
                   ? "The parcel comes back, and its pieces go back into stock. The courier's charge stays a cost."
                   : "Its pieces go back into stock. Payments already recorded stay on the order."}
               </DialogDescription>

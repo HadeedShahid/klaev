@@ -5,6 +5,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 
 import type { CartLine } from "./cart-codec";
 import type { CheckoutValues } from "./checkout";
+import { stillMaking } from "./custom-jacket";
 import type { Db } from "./db";
 import { customers, orderLines, orders, products, stockChanges, variants } from "./db/schema";
 import { checkDiscount } from "./discounts";
@@ -211,13 +212,17 @@ export async function getOrderByToken(db: Db, token: string) {
       },
       // Their own payment receipts only; the admin's records of the parcel and payout stay in the admin.
       receipts: { columns: { id: true, createdAt: true }, where: (rows, { eq }) => eq(rows.kind, "payment") },
+      payments: { columns: { amount: true } },
+      customJacket: { columns: { status: true } },
     },
   });
   if (!order) return null;
 
-  const { lines, ...rest } = order;
+  const { lines, payments, customJacket, ...rest } = order;
   return {
     ...rest,
+    paid: payments.reduce((sum, payment) => sum + payment.amount, 0),
+    making: stillMaking(customJacket),
     lines: lines.map(({ variant, ...line }) => ({
       ...line,
       handle: variant?.product.handle ?? null,
@@ -248,9 +253,14 @@ export async function trackOrder(db: Db, number: number, phone: string) {
       shippedAt: true,
       deliveredAt: true,
     },
-    with: { lines: { columns: { title: true, size: true, quantity: true }, orderBy: (lines, { asc }) => asc(lines.id) } },
+    with: {
+      lines: { columns: { title: true, size: true, quantity: true }, orderBy: (lines, { asc }) => asc(lines.id) },
+      customJacket: { columns: { status: true } },
+    },
   });
-  return order ?? null;
+  if (!order) return null;
+  const { customJacket, ...tracked } = order;
+  return { ...tracked, making: stillMaking(customJacket) };
 }
 
 export type TrackedOrder = NonNullable<Awaited<ReturnType<typeof trackOrder>>>;

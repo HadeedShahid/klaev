@@ -20,7 +20,8 @@ export function OrderStepper({ order }: { order: AdminOrder }) {
   const steps: Step[] = [
     { label: "Placed", at: order.createdAt },
     // A COD order with no advance (an exchange, or one agreed without) is simply confirmed.
-    { label: cod ? (order.advance > 0 ? "Advance in" : "Confirmed") : "Paid", at: order.confirmedAt },
+    // So is a custom jacket's, which is paid for in parts.
+    { label: order.source === "custom" ? "Confirmed" : cod ? (order.advance > 0 ? "Advance in" : "Confirmed") : "Paid", at: order.confirmedAt },
     ...(pickedUp(order)
       ? [{ label: "Picked up", at: order.deliveredAt }]
       : [

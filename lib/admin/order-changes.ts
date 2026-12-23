@@ -69,6 +69,7 @@ export async function editItems(db: Db, number: number, input: { variantId: numb
   if (!ITEMS_EDITABLE.some((status) => status === order.status)) {
     return fail(`Order #${number} has gone out, so its items stay. A different size goes out as an exchange.`);
   }
+  if (order.source === "custom") return fail(`#${number} is a custom jacket. Change it on its own page, under Custom.`);
   // A line whose size has left the catalog stays as it is.
   const fixed = order.lines.filter((line) => line.variantId === null);
   if (wanted.size === 0 && fixed.length === 0) return fail("An order needs at least one item. Cancel it instead.");

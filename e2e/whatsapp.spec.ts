@@ -1,12 +1,10 @@
 import { expect, test } from "@playwright/test";
 
+import { local, signIn } from "./helpers";
+
 // "Ask us on WhatsApp" under the size step, and the owner's fit note under the sizes.
 // Dark brown S: tests add it to the cart, but no test orders it, so it stays in stock.
 const CROPPED = "/products/dark-brown-cropped-sheepskin-leather-jacket";
-
-const base = process.env.BASE_URL;
-const local = !base || /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(base);
-const PASSWORD = process.env.ADMIN_TEST_PASSWORD ?? "local-admin-password";
 
 test("Ask us on WhatsApp opens a chat that names the jacket, and the size once one is chosen", async ({ page }) => {
   await page.goto(CROPPED);
@@ -31,10 +29,7 @@ test.describe("with the admin", () => {
         : ["Oxblood Lambskin Leather Jacket", "/products/oxblood-lambskin-leather-jacket"];
     const note = `Model is 5'11" and wears M (${testInfo.project.name}).`;
 
-    await page.goto("/admin");
-    await page.getByLabel("Password").fill(PASSWORD);
-    await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
+    await signIn(page);
     await page.goto("/admin/products");
     const editor = (await page.getByRole("link", { name: title, exact: true }).getAttribute("href"))!;
 

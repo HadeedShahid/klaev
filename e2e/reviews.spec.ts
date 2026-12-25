@@ -1,21 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
 
+import { local, restock, signIn } from "./helpers";
+
 // Reviews belong to delivered orders, so these tests sell, ship and deliver one first, from the
 // admin. They sign in with the local test password and change orders, so they skip against any
 // deployed preview, like the admin tests.
-const base = process.env.BASE_URL;
-const local = !base || /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(base);
-const PASSWORD = process.env.ADMIN_TEST_PASSWORD ?? "local-admin-password";
 // A small grey image standing in for a screenshot of their message, wide so its copies stay small.
 const screenshot = () => sharp({ create: { width: 48, height: 12, channels: 3, background: "#e5e5e5" } }).png().toBuffer();
-
-async function signIn(page: Page) {
-  await page.goto("/admin");
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
-}
 
 async function chooseSize(select: Locator, size: string) {
   const value = await select.locator("option", { hasText: new RegExp(`^${size},`) }).getAttribute("value");
@@ -30,13 +22,7 @@ async function step(page: Page, name: RegExp | string) {
 // One unit of a size nothing else checks comes in, sells on WhatsApp, ships and arrives. Returns the
 // order's number, with its admin page open.
 async function deliveredOrder(page: Page, { title, price, size, name, phone }: { title: string; price: string; size: string; name: string; phone: string }) {
-  await page.goto("/admin/inventory");
-  const row = page.getByRole("row").filter({ hasText: title }).filter({ has: page.getByRole("cell", { name: size, exact: true }) });
-  await row.getByRole("button", { name: "Restock" }).click();
-  const restock = page.getByRole("dialog", { name: `Restock ${title}, size ${size}` });
-  await restock.getByLabel("How many came in").fill("1");
-  await restock.getByRole("button", { name: "Restock" }).click();
-  await expect(restock).toBeHidden();
+  await restock(page, title, size);
 
   await page.goto("/admin/orders/new");
   await page.getByLabel("Add a jacket or belt").selectOption({ label: `${title}, ${price}` });

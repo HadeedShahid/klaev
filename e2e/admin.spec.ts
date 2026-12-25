@@ -1,26 +1,12 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { addToCart } from "./helpers";
-
-// The admin signs in with the local test password (.dev.vars.example). Against the deployed
-// preview there is no such password and these tests would change real orders, so they skip.
-const base = process.env.BASE_URL;
-const local = !base || /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(base);
-const PASSWORD = process.env.ADMIN_TEST_PASSWORD ?? "local-admin-password";
+import { addToCart, local, PASSWORD, restock, signIn } from "./helpers";
 
 // A 1 by 1 PNG standing in for a phone screenshot of a bank transfer.
 const RECEIPT = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
   "base64",
 );
-
-async function signIn(page: Page) {
-  await page.goto("/admin");
-  await expect(page).toHaveURL(/\/admin\/login/);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
-}
 
 // Picks a size in a select whose options read "M, 1 in stock" or "L, 1 free": by the size, since the
 // count depends on what earlier runs left.
@@ -42,13 +28,7 @@ async function step(page: Page, name: RegExp | string) {
 // With `paid`, it's a sale in person, handed over there and then and paid that way.
 async function createOrder(page: Page, phone: string, paid?: "Cash" | "Bank transfer") {
   const title = "Black Cropped Sheepskin Leather Jacket";
-  await page.goto("/admin/inventory");
-  const row = page.getByRole("row").filter({ hasText: title }).filter({ has: page.getByRole("cell", { name: "XL", exact: true }) });
-  await row.getByRole("button", { name: "Restock" }).click();
-  const restock = page.getByRole("dialog", { name: `Restock ${title}, size XL` });
-  await restock.getByLabel("How many came in").fill("1");
-  await restock.getByRole("button", { name: "Restock" }).click();
-  await expect(restock).toBeHidden();
+  await restock(page, title, "XL");
 
   await page.goto("/admin/orders/new");
   await page.getByLabel("Add a jacket or belt").selectOption({ label: `${title}, PKR 17,999` });
@@ -204,6 +184,7 @@ test.describe("admin", () => {
   });
 
   test("a custom jacket goes from an enquiry with measurements and a zipper picture to an order, part paid, and its profit", async ({ page }, testInfo) => {
+    test.slow();
     const phone = testInfo.project.name === "iphone" ? "0321 5550701" : "0321 5550702";
     const name = `Hamza ${testInfo.project.name} ${Date.now().toString(36)}`;
     await signIn(page);
@@ -417,18 +398,7 @@ test.describe("admin", () => {
     const price = iphone ? "PKR 17,999" : "PKR 18,999";
     await signIn(page);
 
-    await page.goto("/admin/inventory");
-    for (const size of ["M", "L"]) {
-      const row = page
-        .getByRole("row")
-        .filter({ hasText: title })
-        .filter({ has: page.getByRole("cell", { name: size, exact: true }) });
-      await row.getByRole("button", { name: "Restock" }).click();
-      const restock = page.getByRole("dialog", { name: `Restock ${title}, size ${size}` });
-      await restock.getByLabel("How many came in").fill("1");
-      await restock.getByRole("button", { name: "Restock" }).click();
-      await expect(restock).toBeHidden();
-    }
+    for (const size of ["M", "L"]) await restock(page, title, size);
 
     // Sold on WhatsApp at an agreed price, the advance already in.
     await page.goto("/admin/orders");
@@ -538,13 +508,7 @@ test.describe("admin", () => {
     test.slow();
     const title = "Black Cropped Sheepskin Leather Jacket";
     await signIn(page);
-    await page.goto("/admin/inventory");
-    const stockRow = page.getByRole("row").filter({ hasText: title }).filter({ has: page.getByRole("cell", { name: "XL", exact: true }) });
-    await stockRow.getByRole("button", { name: "Restock" }).click();
-    const restock = page.getByRole("dialog", { name: `Restock ${title}, size XL` });
-    await restock.getByLabel("How many came in").fill("1");
-    await restock.getByRole("button", { name: "Restock" }).click();
-    await expect(restock).toBeHidden();
+    await restock(page, title, "XL");
 
     // A cash on delivery order, confirmed with nothing received, then given its advance.
     await page.goto("/admin/orders/new");
@@ -618,12 +582,13 @@ test.describe("admin", () => {
       .getByRole("row")
       .filter({ hasText: title })
       .filter({ has: page.getByRole("cell", { name: size, exact: true }) });
-    await expect(stockRow).toContainText("Sold out");
+    // A retry can find the unit an earlier try restocked and didn't sell.
+    if (testInfo.retry === 0) await expect(stockRow).toContainText("Sold out");
     await stockRow.getByRole("button", { name: "Restock" }).click();
-    const restock = page.getByRole("dialog", { name: `Restock ${title}, size ${size}` });
-    await restock.getByLabel("How many came in").fill("1");
-    await restock.getByRole("button", { name: "Restock" }).click();
-    await expect(restock).toBeHidden();
+    const dialog = page.getByRole("dialog", { name: `Restock ${title}, size ${size}` });
+    await dialog.getByLabel("How many came in").fill("1");
+    await dialog.getByRole("button", { name: "Restock" }).click();
+    await expect(dialog).toBeHidden();
     await expect(stockRow).not.toContainText("Sold out");
 
     // The shop sells it straight away; the customer orders it and sends the advance.

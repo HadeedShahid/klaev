@@ -20,7 +20,8 @@ test.describe("cart", () => {
     await page.getByRole("link", { name: "View cart" }).click();
 
     await expect(page).toHaveURL("/cart");
-    const line = page.getByRole("listitem").filter({ hasText: TITLE });
+    // In the page itself: the cart drawer lists the jacket too while it slides away.
+    const line = page.getByRole("main").getByRole("listitem").filter({ hasText: TITLE });
     await expect(line).toContainText("Size M");
     await expect(line).toContainText("PKR 17,999");
     await expect(page.getByTestId("cart-subtotal").filter({ visible: true })).toHaveText("PKR 17,999");

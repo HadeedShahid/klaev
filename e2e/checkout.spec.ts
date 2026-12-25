@@ -1,13 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
 
-import { addToCart as addSize } from "./helpers";
+import { addToCart as addSize, local as placesOrders, restock, signIn } from "./helpers";
 
 // Placing an order writes to the database and takes stock, so those tests run only against a local
 // server, whose database `pnpm db:setup` resets. Against the deployed preview they are skipped.
-const base = process.env.BASE_URL;
-const placesOrders = !base || /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(base);
-
 // A 1 by 1 PNG, standing in for a phone screenshot of a bank transfer.
 const RECEIPT = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
@@ -27,6 +24,17 @@ async function addToCart(page: Page, path: string, size: string) {
   await page.goto(path);
   await addSize(page, size);
   await expect(page.getByRole("link", { name: /^Cart, [1-9]/ })).toBeVisible();
+}
+
+// Adds a size the test goes on to order. Most have one unit in the seed, so when an earlier try already
+// bought it, one more comes in first.
+async function addToOrder(page: Page, path: string, title: string, size: string) {
+  await page.goto(path);
+  if (await page.getByRole("radio", { name: new RegExp(`^${size}\\b`) }).isDisabled()) {
+    await signIn(page);
+    await restock(page, title, size);
+  }
+  await addToCart(page, path, size);
 }
 
 async function fillDetails(page: Page) {
@@ -133,7 +141,7 @@ test.describe("checkout", () => {
 
   test("placing a cash on delivery order opens the order page with what to send and where", async ({ page }) => {
     test.skip(!placesOrders, "places a real order");
-    await addToCart(page, "/products/black-cropped-leather-jacket", "S");
+    await addToOrder(page, "/products/black-cropped-leather-jacket", "Black Cropped Sheepskin Leather Jacket", "S");
     await page.goto("/checkout");
     await fillDetails(page);
     await page.getByRole("button", { name: "Place order" }).click();
@@ -166,7 +174,7 @@ test.describe("checkout", () => {
 
   test("a bank transfer order asks for the full amount, and the receipt uploads from the order page", async ({ page }, testInfo) => {
     test.skip(!placesOrders, "places a real order");
-    await addToCart(page, "/products/black-lambskin-leather-jacket", testInfo.project.name === "iphone" ? "M" : "L");
+    await addToOrder(page, "/products/black-lambskin-leather-jacket", "Black Lambskin Leather Jacket", testInfo.project.name === "iphone" ? "M" : "L");
     await page.goto("/checkout");
     await fillDetails(page);
     await page.getByRole("radio", { name: /^Bank transfer/ }).check();
@@ -209,12 +217,12 @@ test.describe("checkout", () => {
   test("selling the last unit of a size marks it sold out on the product page straight away", async ({ page }, testInfo) => {
     test.skip(!placesOrders, "places a real order");
     // Each phone buys a different size that has one left, so the two runs don't race for it.
-    const [path, size] =
+    const [path, title, size] =
       testInfo.project.name === "iphone"
-        ? ["/products/black-suede-jacket", "XL"]
-        : ["/products/burgundy-cropped-leather-jacket", "S"];
+        ? ["/products/black-suede-jacket", "Black Goatskin Suede Jacket", "XL"]
+        : ["/products/burgundy-cropped-leather-jacket", "Burgundy Cropped Sheepskin Leather Jacket", "S"];
     // The first visit caches the page with the size still in stock.
-    await addToCart(page, path, size);
+    await addToOrder(page, path, title, size);
     await page.goto("/checkout");
     await fillDetails(page);
     await page.getByRole("button", { name: "Place order" }).click();

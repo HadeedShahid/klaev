@@ -19,7 +19,7 @@
     "db:import": "tsx scripts/import-shopify.ts && wrangler d1 execute klaev --local --file data/private/shopify-import.sql",
     "db:migrate:remote": "wrangler d1 migrations apply klaev --remote",
     "admin:password": "tsx scripts/set-admin-password.ts",
-    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview --local-upstream localhost:8787",
     "cf:deploy": "opennextjs-cloudflare build && OPEN_NEXT_DEPLOY=true wrangler deploy && pnpm cf:warm",
     "cf:warm": "tsx scripts/warm-store.ts",
     "cf:upload": "opennextjs-cloudflare build && OPEN_NEXT_DEPLOY=true wrangler versions upload"

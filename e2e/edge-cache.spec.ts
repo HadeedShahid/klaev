@@ -1,7 +1,8 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 
 // worker.ts sets what Workers Cache keeps (lib/edge-cache.ts). next dev doesn't run it, so these check
-// the Cloudflare build: the local preview (pnpm cf:preview) or the deployed Worker, through BASE_URL.
+// the Cloudflare build: the one GitHub's run makes, or the local preview (pnpm cf:preview) or the deployed
+// Worker, through BASE_URL.
 const base = process.env.BASE_URL;
 // Workers Cache itself runs only on Cloudflare; the local preview has none.
 const deployed = !!base && !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(base);
@@ -12,7 +13,7 @@ async function caching(request: APIRequestContext, path: string) {
 }
 
 test.describe("Workers Cache", () => {
-  test.skip(!base, "next dev doesn't run worker.ts");
+  test.skip(!base && !process.env.CI, "next dev doesn't run worker.ts");
 
   test("store pages are kept at the edge under the store's tag", async ({ request }) => {
     const home = await (await request.get("/")).text();

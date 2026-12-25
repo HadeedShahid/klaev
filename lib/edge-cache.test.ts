@@ -70,6 +70,12 @@ describe("edgeCache", () => {
     }
   });
 
+  it("knows the admin and the API however their address is spelled", () => {
+    for (const path of ["/%61dmin/orders", "/adm%69n", "/%61%70%69/e"]) {
+      expect(page(path, { cacheControl: KEPT }).headers.get("cloudflare-cdn-cache-control"), path).toBe("no-store");
+    }
+  });
+
   it("keeps a HEAD request's answer like the page's", () => {
     const response = page("/", { cacheControl: KEPT, method: "HEAD" });
     expect(response.headers.get("cache-tag")).toBe(STORE_TAG);
@@ -94,5 +100,11 @@ describe("storeCacheKey", () => {
     expect(key("/admin/orders?status=new")).toBeUndefined();
     expect(key("/api/e?x=1")).toBeUndefined();
     expect(key("/cart?x=1", "POST")).toBeUndefined();
+    expect(key("/%61dmin/orders?status=new")).toBeUndefined();
+  });
+
+  it("gives an encoded spelling the page's own copy, and leaves what has to stay encoded", () => {
+    expect(key("/products/black%2Dbiker%2djacket")).toBe("/products/black-biker-jacket");
+    expect(key("/products/a%2Fb%25")).toBe("/products/a%2Fb%25");
   });
 });

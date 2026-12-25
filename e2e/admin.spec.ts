@@ -293,7 +293,7 @@ test.describe("admin", () => {
     await page.locator("label").filter({ hasText: "A custom jacket" }).click();
     await page.getByLabel("Message").fill("A tan cropped jacket, please.");
     await page.getByRole("button", { name: "Send message" }).click();
-    await expect(page.getByRole("status")).toContainText("Your message is with us.");
+    await expect(page.getByRole("status").filter({ hasText: "Your message is with us." })).toBeVisible();
 
     await signIn(page);
     await page.getByRole("link", { name: "Messages" }).click();

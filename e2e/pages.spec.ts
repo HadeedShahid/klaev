@@ -54,6 +54,6 @@ test.describe("pages", () => {
     await expect(page.getByLabel("Message")).toHaveValue("Do you make jackets in tan?");
     await page.getByLabel("Email").fill("zara@example.com");
     await page.getByRole("button", { name: "Send message" }).click();
-    await expect(page.getByRole("status")).toContainText("Thanks, Zara. Your message is with us.");
+    await expect(page.getByRole("status").filter({ hasText: "Thanks, Zara. Your message is with us." })).toBeVisible();
   });
 });

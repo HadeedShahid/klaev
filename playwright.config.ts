@@ -10,9 +10,10 @@ const baseURL = external ?? `http://localhost:${PORT}`;
 // in the dev server that long tests ran out of time, and the dev server opens the local database from
 // several processes at once, which failed queries at random. Locally the dev server is quicker to start;
 // `CI=1 pnpm test:e2e` runs what GitHub runs. --local-upstream keeps the address localhost, or Wrangler
-// answers as klaev.com and Safari's engine drops the cookies.
+// answers as klaev.com and Safari's engine drops the cookies. cf-typegen writes the types the build checks
+// against, which git doesn't keep.
 const server = process.env.CI
-  ? `pnpm exec opennextjs-cloudflare build && pnpm exec opennextjs-cloudflare preview --port ${PORT} --local-upstream localhost:${PORT}`
+  ? `pnpm cf-typegen && pnpm exec opennextjs-cloudflare build && pnpm exec opennextjs-cloudflare preview --port ${PORT} --local-upstream localhost:${PORT}`
   : `pnpm dev --port ${PORT}`;
 
 // Nearly every Klaev visitor is on a phone, so both projects are phones:

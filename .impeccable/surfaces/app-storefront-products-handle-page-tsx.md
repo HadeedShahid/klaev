@@ -32,3 +32,7 @@ Changed the same day at the user's request: no fit at all ("You can just remove 
 ## WhatsApp button and fit note (30 November 2026)
 
 An extension inside this contract, asked for by the owner after a growth review (Instagram visitors would rather ask on WhatsApp than use the cart). Under the sizes, the owner's own fit note ("Model is 5'11" and wears M."); after the action, "Questions? Ask us on WhatsApp" as a one-line Panel Grey row like the size guide's, with WhatsApp's green glyph, the one colour on the page that isn't the store's, because it names the channel. A green-tinted card came first and was "more overpowering" than the Add to cart pill; the owner picked this row from three quieter variants. Tried and refused by the owner the same day: sold-out sizes turning into a WhatsApp notify button, a WhatsApp line in the size guide, a free-delivery line above the header and "you save PKR 900" wording.
+
+## A closer look and Compare the jackets (25 December 2026)
+
+An extension inside this contract. The owner saw four sample pages in other brands' styles and picked two ideas: the closer look from the Apple one and the comparison from the DJI one, "obviously make it on brand". So both keep the store's own type, greys, radii and black and white: no blue, no oversized headline. Order on the page: details, A closer look, In their words, Compare the jackets, More from Klaev. The words are the jackets' own published details; nothing new is claimed. DESIGN.md: A Closer Look, Compare the Jackets.

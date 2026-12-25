@@ -97,7 +97,7 @@ test.describe("product page", () => {
   test("the size guide opens a measurement table", async ({ page }) => {
     await page.goto(CROPPED);
     await page.getByText("Size guide").click();
-    const table = page.getByRole("table");
+    const table = page.getByRole("table").filter({ hasText: "Shoulder" });
     await expect(table.getByRole("columnheader", { name: "Inches" })).toBeVisible();
     for (const row of ["Chest 20.5 21.5 22.5 23.5", "Bottom hem 19.25 20.25 21.25 22.25", "Shoulder 17.25 17.75 18.25 18.75", "Sleeve length 25 25 26 26", "Back length (C.B.) 22.5 23 23.5 24"]) {
       await expect(table.getByRole("row", { name: row })).toBeVisible();
@@ -108,7 +108,7 @@ test.describe("product page", () => {
     for (const handle of ["black-lambskin-leather-jacket", "oxblood-lambskin-leather-jacket", "black-suede-jacket"]) {
       await page.goto(`/products/${handle}`);
       await page.locator("summary", { hasText: "Size guide" }).click();
-      const table = page.getByRole("table");
+      const table = page.getByRole("table").filter({ hasText: "Shoulder" });
       await expect(table.getByRole("columnheader", { name: "Centimetres" })).toBeVisible();
       await expect(table.getByRole("row")).toHaveCount(10);
       await expect(table.getByRole("row", { name: "Sleeve length 65.9 66.5 67.1" })).toBeVisible();
@@ -181,6 +181,51 @@ test.describe("product page", () => {
     ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("link", { name: "Cart, 1 item" })).toBeVisible();
+  });
+
+  test("a closer look shows the jacket's details, swiped or stepped with the arrows", async ({ page }) => {
+    await page.goto(CROPPED);
+    const look = page.getByRole("region", { name: "A closer look" });
+    const cards = look.getByRole("listitem");
+    await expect(cards.filter({ hasText: "Pointed collar" }).getByRole("img", { name: /collar and front zip of the dark brown/ })).toBeVisible();
+    await expect(look.getByRole("img")).toHaveCount(5);
+
+    // Phones swipe: no arrows, and the last card can be brought fully into view.
+    await expect(look.getByRole("button")).toHaveCount(0);
+    const last = cards.filter({ hasText: "Cropped to the waist" });
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 0.9 });
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.reload();
+    const back = look.getByRole("button", { name: "Previous detail" });
+    const forward = look.getByRole("button", { name: "Next detail" });
+    await expect(back).toHaveAttribute("aria-disabled", "true");
+    await expect(async () => {
+      await forward.click();
+      await expect(back).toHaveAttribute("aria-disabled", "false", { timeout: 1000 });
+    }).toPass();
+    await expect(async () => {
+      await forward.click();
+      await expect(forward).toHaveAttribute("aria-disabled", "true", { timeout: 3000 });
+    }).toPass();
+    // Down to the section only: the arrows have to have brought the last card in sideways themselves.
+    await look.evaluate((section) => section.scrollIntoView());
+    await expect(last).toBeInViewport({ ratio: 0.9 });
+  });
+
+  test("compares the lines, marking the one being viewed and linking to the others", async ({ page }) => {
+    await page.goto(LAMBSKIN);
+    const table = page.getByRole("table", { name: "Compare the jackets" });
+    await expect(table.getByRole("row", { name: "Leather Sheepskin Lambskin Goatskin suede" })).toBeVisible();
+    await expect(table.getByRole("row", { name: "Price PKR 17,999 PKR 14,999 PKR 18,999" })).toBeVisible();
+
+    const here = table.getByRole("columnheader", { name: /Lambskin/ });
+    await expect(here).toContainText("You're here");
+    await expect(here.getByRole("link")).toHaveCount(0);
+    await expect(table.getByRole("link", { name: /Suede/ })).toHaveAttribute("href", "/products/black-suede-jacket");
+    await table.getByRole("link", { name: /Cropped/ }).click();
+    await expect(page).toHaveURL("/collections/cropped-leather-jackets");
   });
 
   test("an unknown product is a real 404", async ({ page }) => {

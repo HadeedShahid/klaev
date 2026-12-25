@@ -4,6 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { Assurances } from "@/components/product/assurances";
+import { CloserLook } from "@/components/product/closer-look";
+import { CompareLines } from "@/components/product/compare-lines";
 import { Gallery } from "@/components/product/gallery";
 import { PaymentOptions } from "@/components/product/payment-options";
 import { ProductCard } from "@/components/product/product-card";
@@ -16,6 +18,8 @@ import { BreadcrumbData, Breadcrumbs } from "@/components/site/breadcrumbs";
 import { JsonLd } from "@/components/site/json-ld";
 import { MetaEvent } from "@/components/site/meta-event";
 import { getCollection, getProduct, getProducts, getRelatedProducts, hiddenProductRedirect, type Product } from "@/lib/catalog";
+import { closerLook } from "@/lib/closer-look";
+import { compareLines } from "@/lib/compare";
 import { Price } from "@/components/product/price";
 import { formatPKR } from "@/lib/money";
 import { codSummary } from "@/lib/payment";
@@ -75,10 +79,11 @@ export default async function ProductPage({ params }: PageProps<"/products/[hand
 
 async function ProductView({ product }: { product: Product }) {
   const terms = await getCodTerms();
-  const [related, collection, reviews] = await Promise.all([
+  const [related, collection, reviews, everything] = await Promise.all([
     getRelatedProducts(product.handle),
     getCollection(product.collection),
     getProductReviews(product),
+    getProducts(),
   ]);
   const trail = [
     { name: "Home", href: "/" },
@@ -163,7 +168,9 @@ async function ProductView({ product }: { product: Product }) {
         </div>
       </div>
 
+      <CloserLook handle={product.handle} cards={closerLook(product)} />
       <ReviewsSection handle={product.handle} reviews={reviews} />
+      <CompareLines handle={product.handle} columns={compareLines(everything, product.handle)} />
 
       {related.length ? (
         <section aria-labelledby={`more-from-klaev-${product.handle}`} className="mx-auto max-w-6xl px-5 pt-16 pb-12 md:px-8">

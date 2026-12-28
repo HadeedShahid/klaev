@@ -54,7 +54,7 @@ test.describe("admin", () => {
     await page.unrouteAll({ behavior: "ignoreErrors" });
     await page.getByRole("button", { name: "Reload the page" }).click();
     await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
-    await page.getByRole("button", { name: "Save" }).first().click();
+    await page.locator('[data-slot="card"]').filter({ hasText: "Cash on delivery fee" }).getByRole("button", { name: "Save" }).click();
     await expect(page.getByRole("status").filter({ hasText: "The store shows the new amounts now." })).toBeVisible();
   });
 });

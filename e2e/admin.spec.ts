@@ -754,11 +754,28 @@ test.describe("admin", () => {
     await expect(page.getByLabel("Advance to confirm, PKR")).toHaveValue("2000");
     await expect(page.getByLabel("Account number")).toHaveValue("00001234567890");
     await page.getByLabel("Advance to confirm, PKR").fill("2,000");
-    await page.getByRole("button", { name: "Save" }).first().click();
+    await page.locator('[data-slot="card"]').filter({ hasText: "Cash on delivery fee" }).getByRole("button", { name: "Save" }).click();
     await expect(page.getByRole("status").filter({ hasText: "The store shows the new amounts now." })).toBeVisible();
     await page.getByLabel("New password", { exact: true }).fill("short");
     await page.getByRole("button", { name: "Change password" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "The current password isn't right." })).toBeVisible();
+  });
+
+  // Stops at the links it refuses: a good one would post to a real Discord (lib/discord.test.ts covers those).
+  test("Discord takes only its own webhook links, and says which one is wrong", async ({ page }) => {
+    await signIn(page);
+    await page.goto("/admin/settings");
+    const card = page.locator('[data-slot="card"]').filter({ has: page.getByText("Discord", { exact: true }) });
+    await card.getByLabel("Messages").fill("https://discord.gg/klaev");
+    await card.getByRole("button", { name: "Save" }).click();
+    await expect(card.getByRole("alert")).toContainText("The Messages link isn't a Discord webhook.");
+    // What was pasted stays, to put right.
+    await expect(card.getByLabel("Messages")).toHaveValue("https://discord.gg/klaev");
+    await page.reload();
+    for (const field of ["Orders", "Messages", "Reviews"]) await expect(card.getByLabel(field)).toHaveValue("");
+
+    await card.getByRole("button", { name: "Save" }).click();
+    await expect(card.getByText("Saved. Nothing goes to Discord.")).toBeVisible();
   });
 
   test("the Meta pixel stays off until it's switched on, and then loads after the page", async ({ page }, testInfo) => {

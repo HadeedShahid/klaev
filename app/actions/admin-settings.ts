@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 
 import { changePassword, requireAdmin } from "@/lib/admin/auth";
 import { getDb } from "@/lib/db";
+import { saveDiscord } from "@/lib/discord";
 import { saveFaq, type FaqItem } from "@/lib/faq";
 import { refreshStore } from "@/lib/refresh-store";
 import { saveBankAccount, saveCodTerms, saveMetaSettings } from "@/lib/settings";
@@ -44,6 +45,15 @@ export async function metaAction(_: ActionState, form: FormData): Promise<Action
   await refreshStore();
   refresh();
   return { done: "Saved. The store's pages show it now." };
+}
+
+// Where the owner's alerts go in Discord (lib/discord.ts). Saving checks each link and posts nothing.
+export async function discordAction(_: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const result = await saveDiscord(await getDb(), { orders: text(form, "orders"), messages: text(form, "messages"), reviews: text(form, "reviews") });
+  if (!result.ok) return { error: result.message };
+  refresh();
+  return { done: result.message };
 }
 
 export async function passwordAction(_: ActionState, form: FormData): Promise<ActionState> {

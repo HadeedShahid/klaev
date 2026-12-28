@@ -14,12 +14,13 @@ export type SettingsField = {
   hint?: string;
   defaultValue?: string | number;
   type?: HTMLInputTypeAttribute;
-  inputMode?: "numeric" | "decimal" | "text";
+  inputMode?: "numeric" | "decimal" | "text" | "url";
   autoComplete?: string;
   checked?: boolean;
 };
 
-// One settings card's fields, saved together. What happened is said beside the button.
+// One settings card's fields, saved together. What happened is said beside the button. React empties a
+// form once its action is done, so after an error it starts again from what was typed, passwords aside.
 export function SettingsForm({
   action: serverAction,
   fields,
@@ -31,7 +32,13 @@ export function SettingsForm({
   submit?: string;
   columns?: 2 | 3;
 }) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(serverAction, null);
+  const [{ result: state, typed }, action, pending] = useActionState<{ result: ActionState; typed: FormData | null }, FormData>(
+    async (previous, form) => {
+      const result = await serverAction(previous.result, form);
+      return { result, typed: result && "error" in result ? form : null };
+    },
+    { result: null, typed: null },
+  );
   const id = useId();
   return (
     <form action={action} className="flex flex-col gap-5">
@@ -39,7 +46,7 @@ export function SettingsForm({
         {fields.map((field) =>
           field.type === "checkbox" ? (
             <label key={field.name} className="flex min-h-10 items-center gap-2 text-sm font-medium sm:mt-[26px] sm:self-start">
-              <input name={field.name} type="checkbox" defaultChecked={field.checked} className="size-4 accent-foreground" />
+              <input name={field.name} type="checkbox" defaultChecked={typed ? typed.has(field.name) : field.checked} className="size-4 accent-foreground" />
               {field.label}
             </label>
           ) : (
@@ -53,8 +60,8 @@ export function SettingsForm({
               type={field.type ?? "text"}
               inputMode={field.inputMode}
               autoComplete={field.autoComplete ?? "off"}
-              defaultValue={field.defaultValue}
-              className={cn(adminField, field.inputMode && field.inputMode !== "text" && "tabular-nums")}
+              defaultValue={field.type === "password" ? undefined : (typed?.get(field.name)?.toString() ?? field.defaultValue)}
+              className={cn(adminField, (field.inputMode === "numeric" || field.inputMode === "decimal") && "tabular-nums")}
             />
             {field.hint ? <p className="text-xs text-muted-foreground">{field.hint}</p> : null}
           </div>

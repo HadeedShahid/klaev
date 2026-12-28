@@ -16,7 +16,7 @@ vi.mock("next/headers", () => ({ headers: requestHeaders }));
 vi.mock("@opennextjs/cloudflare", () => ({ getCloudflareContext: context }));
 vi.mock("@/lib/db", async (original) => ({ ...(await original<typeof import("@/lib/db")>()), getDb: db }));
 
-const { notifyMessage, notifyOrderPlaced, notifyReceipt, notifyShipped } = await import("./notify");
+const { notifyMessage, notifyOrderPlaced, notifyReceipt, notifyReview, notifyShipped } = await import("./notify");
 
 const DARK_BROWN_S = "49253873647687"; // 2 in stock
 const BURGUNDY_S = "49142312730695"; // 1 in stock
@@ -197,5 +197,45 @@ describe("notifyMessage", () => {
     await notifyMessage({ name: "Sara", email: null, phone: "+923001112222", subject: "general", body: "Hello" });
     await flush();
     expect(sentTo(OWNER)[0].replyTo).toBe(OWNER);
+  });
+});
+
+describe("Discord", () => {
+  const ORDERS = `https://discord.com/api/webhooks/100000000000000001/${"a".repeat(60)}`;
+  const MESSAGES = `https://discord.com/api/webhooks/100000000000000002/${"b".repeat(60)}`;
+  const post = vi.fn();
+  const posted = () => post.mock.calls.map(([url, init]) => ({ url, content: JSON.parse(init.body).content as string }));
+
+  beforeEach(async () => {
+    post.mockReset();
+    post.mockImplementation(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", post);
+    await store.db.insert(settings).values({ key: "discord", value: { orders: ORDERS, messages: MESSAGES, reviews: "" } });
+    return () => vi.unstubAllGlobals();
+  });
+
+  test("gets orders, receipts, messages and reviews, each in its channel, with no phone or address from the order", async () => {
+    const { token, number } = await place();
+    await notifyOrderPlaced(token);
+    await notifyReceipt(number);
+    await notifyMessage({ name: "Sara", email: "sara@example.com", phone: null, subject: "exchange", body: "Can I swap?" });
+    await notifyReview({ name: "Zara", rating: 5, body: "Lovely.", title: "Dark Brown Cropped Sheepskin Leather Jacket", orderNumber: number });
+    await flush();
+
+    const [order, receipt, message, review] = [`New order #${number}`, `Receipt for order #${number}`, "Message from Sara", "Review from Zara"].map((title) => posted().find(({ content }) => content.includes(title)));
+    expect([order?.url, receipt?.url, message?.url, review?.url]).toEqual([ORDERS, ORDERS, MESSAGES, ORDERS]);
+    expect(order?.content).toContain(`https://klaev.com/admin/orders/${number}`);
+    expect(order?.content).toContain("Lahore");
+    for (const { content } of posted()) expect(content).not.toMatch(/1234567|Model Town|ayesha@/);
+  });
+
+  test("Discord failing stops neither the owner's email nor the customer's", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    post.mockRejectedValue(new Error("down"));
+    const { token } = await place();
+    await notifyOrderPlaced(token);
+    await expect(flush()).resolves.toBeUndefined();
+    expect(send).toHaveBeenCalledTimes(2);
+    log.mockRestore();
   });
 });

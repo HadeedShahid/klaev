@@ -16,6 +16,10 @@ const server = process.env.CI
   ? `pnpm cf-typegen && pnpm exec opennextjs-cloudflare build && pnpm exec opennextjs-cloudflare preview --port ${PORT} --local-upstream localhost:${PORT}`
   : `pnpm dev --port ${PORT}`;
 
+// db:setup leaves settings as they were. A Discord link pasted while trying the admin would get every
+// test's order posted to the real channel, and FAQ questions left by a failed run fail the next.
+const clearSettings = `pnpm exec wrangler d1 execute klaev --local --command "DELETE FROM settings WHERE key IN ('discord', 'faq')"`;
+
 // Nearly every Klaev visitor is on a phone, so both projects are phones:
 // Safari's engine for iPhones, Chromium for Android.
 export default defineConfig({
@@ -44,7 +48,7 @@ export default defineConfig({
   webServer: external
     ? undefined
     : {
-        command: `pnpm db:setup && ${server}`,
+        command: `pnpm db:setup && ${clearSettings} && ${server}`,
         // Wrangler traces every request locally. On a busy machine the traces time out, the errors pile up
         // and its server quits partway through the run (seen on 25 December 2026, Wrangler 4.177).
         env: { X_LOCAL_OBSERVABILITY: "false" },

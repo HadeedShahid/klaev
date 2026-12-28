@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { bankAccountAction, codTermsAction, metaAction, passwordAction } from "@/app/actions/admin-settings";
+import { bankAccountAction, codTermsAction, discordAction, metaAction, passwordAction } from "@/app/actions/admin-settings";
 import { AlertsCard } from "@/components/admin/alerts-card";
 import { CourierForm } from "@/components/admin/courier-form";
 import { PageHeader } from "@/components/admin/page-header";
@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { MIN_PASSWORD_LENGTH, requireAdmin } from "@/lib/admin/auth";
 import { getCourierSettings } from "@/lib/admin/courier";
 import { getDb } from "@/lib/db";
+import { getDiscord } from "@/lib/discord";
 import { metaTokenIsSet } from "@/lib/meta-server";
 import { countDevices, getPushKeys } from "@/lib/push";
 import { getBankAccount, getCodTerms, getMetaSettings } from "@/lib/settings";
@@ -19,7 +20,7 @@ export const metadata: Metadata = { title: "Settings" };
 export default async function SettingsPage() {
   await requireAdmin();
   const db = await getDb();
-  const [courier, terms, bank, meta, metaToken, pushKeys, phones] = await Promise.all([
+  const [courier, terms, bank, meta, metaToken, pushKeys, phones, discord] = await Promise.all([
     getCourierSettings(db),
     getCodTerms(db),
     getBankAccount(db),
@@ -27,6 +28,7 @@ export default async function SettingsPage() {
     metaTokenIsSet(),
     getPushKeys(db),
     countDevices(db),
+    getDiscord(db),
   ]);
   return (
     <>
@@ -42,6 +44,26 @@ export default async function SettingsPage() {
           </CardHeader>
           <CardContent>
             <AlertsCard publicKey={pushKeys.publicKey} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Discord</CardTitle>
+            <CardDescription>
+              The same alerts in your Discord channels. In Discord on a computer, open a channel&apos;s settings, then Integrations, Webhooks, New Webhook,
+              Copy Webhook URL, and paste it here. Keep the links private: anyone with one can post in that channel.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <SettingsForm
+              action={discordAction}
+              fields={[
+                { name: "orders", label: "Orders", inputMode: "url", defaultValue: discord.orders, hint: "New orders and payment receipts." },
+                { name: "messages", label: "Messages", inputMode: "url", defaultValue: discord.messages, hint: "From the contact page. Empty goes to Orders." },
+                { name: "reviews", label: "Reviews", inputMode: "url", defaultValue: discord.reviews, hint: "Waiting to be published. Empty goes to Orders." },
+              ]}
+            />
           </CardContent>
         </Card>
 

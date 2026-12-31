@@ -1,4 +1,4 @@
-import { ChevronLeft, MessageCircle } from "lucide-react";
+import { ChevronLeft, FileText, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -133,43 +133,51 @@ export default async function CustomJacketPage({ params }: PageProps<"/admin/cus
           <Card>
             <CardHeader>
               <CardTitle>Pictures and specs</CardTitle>
-              <CardDescription>Each with its own note: the zipper, the lining, a jacket they like, the finished one.</CardDescription>
+              <CardDescription>Each with its own note: the zipper, the lining, a jacket they like, a specs PDF, the finished one.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               {jacket.details.length > 0 ? (
                 <ul className="grid gap-x-6 gap-y-4 xl:grid-cols-2">
-                  {jacket.details.map((detail, index) => (
-                    <li key={detail.id} className="flex gap-3">
-                      {detail.key ? (
-                        <a href={`/admin/custom-pictures/${detail.id}`} target="_blank" rel="noreferrer" className="aspect-4/5 w-28 shrink-0 self-start overflow-hidden rounded-xl bg-muted sm:w-32">
-                          {/* A private file behind the session, so next/image can't resize it. */}
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={`/admin/custom-pictures/${detail.id}`} alt={detail.note ? `Picture: ${detail.note}` : `Picture ${index + 1}, open full size`} loading="lazy" className="size-full object-cover transition-opacity hover:opacity-90" />
-                        </a>
-                      ) : null}
-                      <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-                        <textarea
-                          form={CUSTOM_FORM}
-                          name={`detail:${detail.id}`}
-                          rows={3}
-                          defaultValue={detail.note ?? ""}
-                          aria-label={detail.key ? `Note on picture ${index + 1}` : `Note ${index + 1}`}
-                          placeholder={detail.key ? "This zipper, size 8" : "Silver zipper, size 8"}
-                          className={cn(area, "min-h-20")}
-                        />
-                        <ActionDialog
-                          action={removeCustomDetailAction}
-                          label="Remove"
-                          title={detail.key ? "Remove this picture?" : "Remove this note?"}
-                          description={detail.key ? "The picture and its note are deleted for good." : "It's deleted for good."}
-                          hidden={{ id, detailId: detail.id }}
-                          submit="Remove it"
-                          dismiss="Keep it"
-                          variant="ghost"
-                        />
-                      </div>
-                    </li>
-                  ))}
+                  {jacket.details.map((detail, index) => {
+                    const kind = !detail.key ? "note" : detail.contentType === "application/pdf" ? "PDF" : "picture";
+                    return (
+                      <li key={detail.id} className="flex gap-3">
+                        {kind === "PDF" ? (
+                          <a href={`/admin/custom-pictures/${detail.id}`} target="_blank" rel="noreferrer" aria-label={`Open the PDF: ${detail.note ?? index + 1}`} className="flex aspect-4/5 w-28 shrink-0 flex-col items-center justify-center gap-2 self-start rounded-xl bg-muted text-sm font-medium transition-colors hover:bg-muted/70 sm:w-32">
+                            <FileText className="size-7" strokeWidth={1.5} aria-hidden />
+                            Open PDF
+                          </a>
+                        ) : detail.key ? (
+                          <a href={`/admin/custom-pictures/${detail.id}`} target="_blank" rel="noreferrer" className="aspect-4/5 w-28 shrink-0 self-start overflow-hidden rounded-xl bg-muted sm:w-32">
+                            {/* A private file behind the session, so next/image can't resize it. */}
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={`/admin/custom-pictures/${detail.id}`} alt={detail.note ? `Picture: ${detail.note}` : `Picture ${index + 1}, open full size`} loading="lazy" className="size-full object-cover transition-opacity hover:opacity-90" />
+                          </a>
+                        ) : null}
+                        <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                          <textarea
+                            form={CUSTOM_FORM}
+                            name={`detail:${detail.id}`}
+                            rows={3}
+                            defaultValue={detail.note ?? ""}
+                            aria-label={detail.key ? `Note on ${kind} ${index + 1}` : `Note ${index + 1}`}
+                            placeholder={kind === "PDF" ? "The full specs" : detail.key ? "This zipper, size 8" : "Silver zipper, size 8"}
+                            className={cn(area, "min-h-20")}
+                          />
+                          <ActionDialog
+                            action={removeCustomDetailAction}
+                            label="Remove"
+                            title={`Remove this ${kind}?`}
+                            description={detail.key ? `The ${kind} and its note are deleted for good.` : "It's deleted for good."}
+                            hidden={{ id, detailId: detail.id }}
+                            submit="Remove it"
+                            dismiss="Keep it"
+                            variant="ghost"
+                          />
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : null}
               <AddDetails id={id} />
@@ -257,7 +265,7 @@ export default async function CustomJacketPage({ params }: PageProps<"/admin/cus
 
           {order ? null : (
             <div>
-              <ActionDialog action={deleteCustomAction} label="Delete this jacket" title="Delete this jacket?" description="Its notes, pictures and payments go for good. If they changed their mind, pick Closed instead." hidden={{ id }} submit="Delete it" dismiss="Keep it" variant="ghost" />
+              <ActionDialog action={deleteCustomAction} label="Delete this jacket" title="Delete this jacket?" description="Its notes, pictures, PDFs and payments go for good. If they changed their mind, pick Closed instead." hidden={{ id }} submit="Delete it" dismiss="Keep it" variant="ghost" />
             </div>
           )}
         </div>

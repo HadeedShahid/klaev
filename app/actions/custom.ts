@@ -14,9 +14,11 @@ import {
   makeCustomOrder,
   MAX_PICTURE_BYTES,
   newPictureKey,
+  pictureType,
   removeCustomDetail,
   removeCustomPayment,
   saveCustomJacket,
+  TOO_BIG,
 } from "@/lib/admin/custom";
 import { MEASUREMENTS, OTHER_MEASUREMENTS } from "@/lib/custom-jacket";
 import { getDb } from "@/lib/db";
@@ -94,34 +96,36 @@ export async function deleteCustomAction(_: ActionState, form: FormData): Promis
   redirect("/admin/custom");
 }
 
-// Pictures go straight to private storage through a signed link, as receipts do
+// Pictures and PDFs go straight to private storage through a signed link, as receipts do
 // (lib/receipt-upload-url.ts): the browser asks for the link, sends the file, then says it's there.
-export async function startCustomPicture(id: number, size: number) {
+export async function startCustomPicture(id: number, size: number, pdf: boolean) {
   await requireAdmin();
   if (!(await getCustomJacket(await getDb(), id))) return { status: "error" as const, message: "That jacket isn't there any more." };
-  if (size > MAX_PICTURE_BYTES) return { status: "error" as const, message: "That picture is too big. Choose a smaller one." };
+  if (size > MAX_PICTURE_BYTES) return { status: "error" as const, message: TOO_BIG };
   const { env } = await getCloudflareContext({ async: true });
   if (!canSignReceiptUploads(env)) return { status: "through-store" as const };
-  const key = newPictureKey(id);
-  return { status: "direct" as const, key, contentType: "image/webp", url: await receiptUploadUrl(env, key, "image/webp") };
+  const key = newPictureKey(id, pdf);
+  const contentType = pictureType(key);
+  return { status: "direct" as const, key, contentType, url: await receiptUploadUrl(env, key, contentType) };
 }
 
-export async function finishCustomPicture(id: number, key: string): Promise<ActionState> {
+export async function finishCustomPicture(id: number, key: string, fileName = ""): Promise<ActionState> {
   await requireAdmin();
-  const result = await addCustomDetail(await getDb(), await bucket(), id, key);
+  const result = await addCustomDetail(await getDb(), await bucket(), id, key, fileName);
   if (!result.ok) return { error: result.message };
   refresh();
-  return { done: "Picture added." };
+  return { done: key.endsWith(".pdf") ? "PDF added." : "Picture added." };
 }
 
 // Through the store itself, for local development, where there's no signed link.
 export async function uploadCustomPicture(id: number, form: FormData): Promise<ActionState> {
   await requireAdmin();
   const file = form.get("picture");
-  if (!(file instanceof File) || file.type !== "image/webp") return { error: "Choose the picture again." };
-  const key = newPictureKey(id);
-  await (await bucket()).put(key, await file.arrayBuffer(), { httpMetadata: { contentType: "image/webp" } });
-  return finishCustomPicture(id, key);
+  if (!(file instanceof File)) return { error: "Choose the file again." };
+  const pdf = form.get("pdf") === "yes";
+  const key = newPictureKey(id, pdf);
+  await (await bucket()).put(key, await file.arrayBuffer(), { httpMetadata: { contentType: pictureType(key) } });
+  return finishCustomPicture(id, key, pdf ? file.name : "");
 }
 
 // A spec with no picture: an empty line to write on.

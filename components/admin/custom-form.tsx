@@ -1,6 +1,6 @@
 "use client";
 
-import { ImagePlus, Plus } from "lucide-react";
+import { Paperclip, Plus } from "lucide-react";
 import { startTransition, useActionState, useId, useRef, useState, useTransition } from "react";
 
 import type { ActionState } from "@/app/actions/admin";
@@ -104,7 +104,9 @@ export function CustomMoney({ price, cost, paid, courierFee, closed }: { price: 
 // Wide enough to read a zip's teeth or a measuring tape when opened full size.
 const PICTURE_WIDTH = 1800;
 
-// Adds pictures, one at a time, or an empty line for a spec without one. What's typed elsewhere on the
+const isPdf = (file: File) => file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+
+// Adds pictures and PDFs, one at a time, or an empty line for a spec without one. What's typed elsewhere on the
 // page stays as it is meanwhile.
 export function AddDetails({ id }: { id: number }) {
   const [state, setState] = useState<ActionState>(null);
@@ -117,21 +119,23 @@ export function AddDetails({ id }: { id: number }) {
     let result: ActionState = null;
     for (const [index, file] of files.entries()) {
       setProgress(files.length > 1 ? `Uploading ${index + 1} of ${files.length}` : "Uploading");
-      const picture = await photoCopy(file, PICTURE_WIDTH).catch(() => null);
+      const pdf = isPdf(file);
+      const picture = pdf ? file : await photoCopy(file, PICTURE_WIDTH).catch(() => null);
       if (!picture) {
-        result = { error: `${file.name} couldn't be read. Use a JPEG, PNG, WebP or HEIC photo.` };
+        result = { error: `${file.name} couldn't be read. Use a PDF, or a JPEG, PNG, WebP or HEIC photo.` };
         break;
       }
       const form = new FormData();
       form.set("picture", picture);
+      form.set("pdf", pdf ? "yes" : "");
       result = await sendReceipt<ActionState>(picture, {
-        start: () => startCustomPicture(id, picture.size),
-        finish: (key) => finishCustomPicture(id, key),
+        start: () => startCustomPicture(id, picture.size, pdf),
+        finish: (key) => finishCustomPicture(id, key, pdf ? file.name : ""),
         throughStore: () => uploadCustomPicture(id, form),
         failed: (message) => ({ error: message.replace(", or send the screenshot on WhatsApp", "") }),
       });
       if (result && "error" in result) break;
-      if (files.length > 1) result = { done: `${index + 1} pictures added.` };
+      if (files.length > 1) result = { done: `${index + 1} files added.` };
     }
     setProgress(null);
     setState(result);
@@ -143,7 +147,7 @@ export function AddDetails({ id }: { id: number }) {
       <input
         id={input}
         type="file"
-        accept="image/*"
+        accept="image/*,application/pdf"
         multiple
         disabled={busy}
         className="peer sr-only"
@@ -155,8 +159,8 @@ export function AddDetails({ id }: { id: number }) {
       />
       <label htmlFor={input} aria-busy={busy} className={cn(quietPill, "cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring", busy && "pointer-events-none")}>
         <BusyLabel busy={busy} busyText={progress ?? "Uploading"}>
-          <ImagePlus className="size-4" strokeWidth={1.8} aria-hidden />
-          Add pictures
+          <Paperclip className="size-4" strokeWidth={1.8} aria-hidden />
+          Add pictures or PDFs
         </BusyLabel>
       </label>
       <button

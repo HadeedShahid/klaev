@@ -109,6 +109,23 @@ describe("a custom jacket before it's an order", () => {
     expect(await store.env.RECEIPTS.head(key)).toBeNull();
   });
 
+  test("a specs PDF sits beside the pictures, named after its file", async () => {
+    const id = await priced();
+    const key = newPictureKey(id, true);
+    expect(key).toMatch(/\.pdf$/);
+    await store.env.RECEIPTS.put(key, "%PDF-1.7");
+    expect(await addCustomDetail(store.db, store.env.RECEIPTS, id, key, "  Racing jacket specs.PDF ")).toEqual({ ok: true });
+    const [specs] = (await getCustomJacket(store.db, id))!.details;
+    expect(specs).toMatchObject({ key, contentType: "application/pdf", note: "Racing jacket specs" });
+    // The name is only a start: it's a note like any other.
+    await save(id, { detailNotes: { [specs.id]: "Final specs" } });
+    expect((await getCustomJacket(store.db, id))!.details[0].note).toBe("Final specs");
+    await removeCustomDetail(store.db, store.env.RECEIPTS, id, specs.id);
+    expect(await store.env.RECEIPTS.head(key)).toBeNull();
+    // Nothing but a picture or a PDF.
+    expect(await addCustomDetail(store.db, store.env.RECEIPTS, id, key.replace(".pdf", ".html"))).toMatchObject({ ok: false });
+  });
+
   test("deleting one takes its pictures and payments with it", async () => {
     const id = await priced();
     const key = newPictureKey(id);

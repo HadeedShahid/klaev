@@ -264,26 +264,29 @@ export async function deleteCustomJacket(db: Db, bucket: R2Bucket, id: number): 
   return ok;
 }
 
-// Pictures come in as WebP, cut down in the browser (lib/photo-copies.ts), and sit in the private
-// receipts bucket under the jacket.
+// Pictures come in as WebP, cut down in the browser (lib/photo-copies.ts), and PDFs as they are. Both
+// sit in the private receipts bucket under the jacket.
 export const MAX_PICTURE_BYTES = 10 * 1024 * 1024;
-export const newPictureKey = (id: number) => `custom/${id}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.webp`;
-const isPictureKeyFor = (id: number, key: string) => new RegExp(`^custom/${id}/\\d+-[0-9a-f]{8}\\.webp$`).test(key);
+export const TOO_BIG = "That file is too big. 10 MB is the most it can be.";
+export const newPictureKey = (id: number, pdf = false) => `custom/${id}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${pdf ? "pdf" : "webp"}`;
+const isPictureKeyFor = (id: number, key: string) => new RegExp(`^custom/${id}/\\d+-[0-9a-f]{8}\\.(webp|pdf)$`).test(key);
+export const pictureType = (key: string) => (key.endsWith(".pdf") ? "application/pdf" : "image/webp");
 
-// Puts a picture on the jacket once it's in the bucket, or a line for a note without one (no key).
-export async function addCustomDetail(db: Db, bucket: R2Bucket, id: number, key: string | null): Promise<Result> {
+// Puts a picture or PDF on the jacket once it's in the bucket, or a line for a note without one (no
+// key). A PDF can't be told apart at a glance as a picture can, so its note starts as its file's name.
+export async function addCustomDetail(db: Db, bucket: R2Bucket, id: number, key: string | null, fileName = ""): Promise<Result> {
   if (key !== null) {
     const stored = isPictureKeyFor(id, key) ? await bucket.head(key) : null;
-    if (!stored) return fail("That picture didn't arrive. Try again.");
+    if (!stored) return fail("That file didn't arrive. Try again.");
     if (stored.size > MAX_PICTURE_BYTES) {
       await bucket.delete(key);
-      return fail("That picture is too big. Choose a smaller one.");
+      return fail(TOO_BIG);
     }
   }
   const [jacket] = await db.select({ id: customJackets.id }).from(customJackets).where(eq(customJackets.id, id));
   if (!jacket) return fail(GONE);
   await db.batch([
-    db.insert(customDetails).values({ jacketId: id, key, contentType: key ? "image/webp" : null }),
+    db.insert(customDetails).values({ jacketId: id, key, contentType: key ? pictureType(key) : null, note: cut(fileName.trim().replace(/\.pdf$/i, "")) }),
     db.update(customJackets).set({ updatedAt: new Date() }).where(eq(customJackets.id, id)),
   ]);
   return ok;

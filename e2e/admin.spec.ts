@@ -204,6 +204,13 @@ test.describe("admin", () => {
     await page.getByLabel("Notes").fill("Wants it before Eid. Red lining.");
     await page.getByLabel("Add pictures").setInputFiles({ name: "zipper.png", mimeType: "image/png", buffer: RECEIPT });
     await page.getByLabel("Note on picture 1").fill("This zipper, size number 8");
+    // The specs come as a PDF: named after its file, and opened as a PDF.
+    await page.getByLabel("Add pictures").setInputFiles({ name: "Racing specs.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
+    await expect(page.getByLabel("Note on PDF 2")).toHaveValue("Racing specs");
+    const specs = await page.request.get((await page.getByRole("link", { name: "Open the PDF: Racing specs" }).getAttribute("href"))!);
+    expect(specs.headers()["content-type"]).toBe("application/pdf");
+    expect(specs.headers()["content-disposition"]).toBe("inline; filename*=UTF-8''Racing%20specs.pdf");
+    await expect(page.getByLabel("Note on picture 1")).toHaveValue("This zipper, size number 8");
     await page.getByLabel("Name", { exact: true }).fill(name);
     await page.getByLabel("Chest").fill("40");
     await page.getByLabel("Price").fill("abc");
